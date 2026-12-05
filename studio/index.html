@@ -53,12 +53,12 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
 .angle-range { width:min(230px,32vw); min-width:130px; min-height:44px; accent-color:var(--green); }
 .drag-hint { margin-left:auto; color:var(--muted); font-size:11px; }
 .reset-view { min-height:44px; padding:0 11px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-size:12px; }
-.stage { position:relative; height:390px; overflow:hidden; border-radius:14px; background:light-dark(#d9e5d6,#27342e); cursor:grab; touch-action:pan-y; user-select:none; }
+.stage { position:relative; height:450px; overflow:hidden; border:1px solid light-dark(#c9b7ae,#463052); border-radius:16px; background:radial-gradient(ellipse at 50% 42%,#544069 0%,#28273e 58%,#1a1b2b 100%); box-shadow:0 18px 42px #140e1d55,inset 0 1px #ffffff1c; cursor:grab; touch-action:pan-y; user-select:none; }
 .stage.is-dragging { cursor:grabbing; }
 .stage canvas { display:block; width:100%; height:100%; }
-.stage-label,.stage-time { position:absolute; z-index:1; top:13px; color:light-dark(#405849,#d4e2d6); font-size:10px; pointer-events:none; }
-.stage-label { left:14px; padding:5px 8px; border-radius:99px; background:light-dark(#fbfaf0cc,#111a17cc); }
-.stage-time { right:14px; }
+.stage-label,.stage-time { position:absolute; z-index:1; top:13px; color:#fff0df; font-size:10px; pointer-events:none; }
+.stage-label { left:14px; padding:6px 10px; border:1px solid #ffba8450; border-radius:99px; background:#22172ebd; letter-spacing:.1em; }
+.stage-time { right:14px; padding:5px 9px; border-radius:99px; background:#22172eaa; }
 .scene-error { position:absolute; inset:50% 20px auto; transform:translateY(-50%); text-align:center; color:var(--ink); font-size:12px; }
 .team { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; margin-top:10px; }
 .agent { display:grid; grid-template-columns:9px minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; min-height:52px; padding:7px 9px; border:1px solid transparent; border-radius:10px; background:transparent; text-align:left; }
@@ -110,7 +110,7 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
 @media (max-width:900px) {
   .layout { grid-template-columns:minmax(0,1fr); }
   .panel { order:2; }
-  .stage { height:350px; }
+  .stage { height:420px; }
 }
 @media (max-width:560px) {
   .topbar { padding-inline:13px; }
@@ -122,7 +122,7 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
   .angle-range { flex:1; width:auto; min-width:100px; }
   .drag-hint { margin-left:0; }
   .reset-view { margin-left:auto; }
-  .stage { height:300px; }
+  .stage { height:360px; }
   .team { grid-template-columns:1fr; }
   .messages { max-height:330px; }
   .media-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -185,7 +185,7 @@ const team = [
   { id: "qa-reviewer", name: "內容檢查", role: "品牌 · 事實 · 發布前檢查" },
   { id: "performance-analyst", name: "成效分析", role: "等待平台成效資料" }
 ];
-const statusNames = { idle: "待命", queued: "排隊中", working: "工作中", review: "待你審核", "needs-approval": "待批准", error: "遇到問題" };
+const statusNames = { idle: "摸魚中", queued: "排隊中", working: "工作中", review: "待你審核", "needs-approval": "待批准", error: "遇到問題" };
 const teamList = document.getElementById("team-list");
 const connectionStatus = document.getElementById("connection-status");
 const packageStatus = document.getElementById("package-status");
@@ -475,47 +475,61 @@ commandForm.addEventListener("submit", async (event) => {
 try {
   const darkMode = matchMedia("(prefers-color-scheme: dark)");
   const palette = darkMode.matches
-    ? { floor: 0x33453a, tile: 0x425247, wood: 0x806245, edge: 0x604a36, screen: 0x81b7ad, body: 0xe2e8df, green: 0x94cda7, amber: 0xe5bd72, skin: 0xe8b995, chair: 0x47574d, leaf: 0x779a7e, hair: 0x39473e }
-    : { floor: 0xcbdcc9, tile: 0xd6e3d2, wood: 0xb48558, edge: 0x806040, screen: 0x6eaaa3, body: 0x34483b, green: 0x477a60, amber: 0xad7835, skin: 0xe8b995, chair: 0x647c6b, leaf: 0x547a5c, hair: 0x39473e };
+    ? { floor: 0x29263d, tile: 0x65507d, wood: 0x8d594b, edge: 0x493342, screen: 0x5cf0db, body: 0xffd8bd, green: 0xff5878, amber: 0xffc85c, skin: 0xe9b698, chair: 0x54416e, leaf: 0x62b184, hair: 0x30243a, wall: 0x423148, accent: 0xff7d60, navy: 0x201d32 }
+    : { floor: 0xf0d7c4, tile: 0x796bb4, wood: 0xc78058, edge: 0x68434a, screen: 0x21bbaa, body: 0x433348, green: 0xe94967, amber: 0xeaa647, skin: 0xe9b698, chair: 0x69538d, leaf: 0x3f956f, hair: 0x30243a, wall: 0xb37b77, accent: 0xf36a54, navy: 0x28243b };
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(darkMode.matches ? 0x27342e : 0xd9e5d6);
+  scene.background = new THREE.Color(darkMode.matches ? 0x191827 : 0xe8cfc2);
   const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 90);
-  const orbitDistance = 25;
-  let cameraYaw = 0;
-  let cameraTilt = 45;
+  const orbitDistance = 24;
+  const savedYaw = Number(localStorage.getItem("studioCameraYaw"));
+  const savedTilt = Number(localStorage.getItem("studioCameraTilt"));
+  let cameraYaw = Number.isFinite(savedYaw) ? savedYaw : 0;
+  let cameraTilt = Number.isFinite(savedTilt) && savedTilt >= 20 && savedTilt <= 70 ? savedTilt : 45;
   const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("studio-canvas"), antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
-  scene.add(new THREE.HemisphereLight(0xffffff, darkMode.matches ? 0x455046 : 0x8b806e, 2.1));
-  const sun = new THREE.DirectionalLight(0xfff2d9, 3);
-  sun.position.set(-5, 12, 7);
+  renderer.toneMappingExposure = 1.12;
+  scene.add(new THREE.HemisphereLight(0xffe4d0, darkMode.matches ? 0x392943 : 0x8d6572, 2.05));
+  const sun = new THREE.DirectionalLight(0xffd9b2, 3.2);
+  sun.position.set(-6, 13, 8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -10;
-  sun.shadow.camera.right = 10;
-  sun.shadow.camera.top = 10;
-  sun.shadow.camera.bottom = -10;
+  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.camera.left = -12;
+  sun.shadow.camera.right = 12;
+  sun.shadow.camera.top = 12;
+  sun.shadow.camera.bottom = -12;
   scene.add(sun);
+  const pinkLight = new THREE.PointLight(0xff526d, 38, 13, 2);
+  pinkLight.position.set(-5.3, 4.1, -2.4);
+  scene.add(pinkLight);
+  const cyanLight = new THREE.PointLight(0x39dacc, 32, 14, 2);
+  cyanLight.position.set(5, 3.8, 2.7);
+  scene.add(cyanLight);
   const material = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
   const mats = {
     floor: material(palette.floor), tile: material(palette.tile), wood: material(palette.wood), edge: material(palette.edge),
     screen: material(palette.screen, 0.45), body: material(palette.body), chair: material(palette.chair),
-    skin: material(palette.skin), hair: material(palette.hair), leaf: material(palette.leaf),
-    dark: material(darkMode.matches ? 0x27312b : 0x364239), pot: material(darkMode.matches ? 0x8b725b : 0xa87c59)
+    skin: material(palette.skin), hair: material(palette.hair), leaf: material(palette.leaf), wall: material(palette.wall),
+    dark: material(palette.navy), pot: material(palette.accent), accent: material(palette.accent), gold: material(palette.amber),
+    white: material(0xffe8dc), wheel: material(0x211d2c)
   };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 10), mats.floor);
+  const floorBase = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.42, 12.8), mats.dark);
+  floorBase.position.y = -0.27;
+  floorBase.castShadow = true;
+  floorBase.receiveShadow = true;
+  scene.add(floorBase);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 12.2), mats.floor);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.05;
+  floor.position.y = -0.045;
   floor.receiveShadow = true;
   scene.add(floor);
-  const grid = new THREE.GridHelper(13, 13, palette.tile, palette.tile);
-  grid.position.y = -0.035;
+  const grid = new THREE.GridHelper(16, 16, palette.tile, palette.tile);
+  grid.position.y = -0.032;
   grid.material.transparent = true;
-  grid.material.opacity = 0.34;
+  grid.material.opacity = darkMode.matches ? 0.14 : 0.2;
   scene.add(grid);
 
   function box(parent, size, position, mat, cast = true) {
@@ -541,60 +555,236 @@ try {
     parent.add(mesh);
     return mesh;
   }
+  function canvasTexture(draw, width = 1024, height = 256) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    draw(context, width, height);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+  function makeBackdrop() {
+    const backWall = box(scene, [16.2, 4.8, 0.3], [0, 2.35, -6.0], mats.wall, false);
+    backWall.receiveShadow = true;
+    box(scene, [16.2, 0.18, 0.42], [0, 0.1, -5.77], mats.dark, false);
+    box(scene, [15.8, 0.09, 0.16], [0, 0.24, -5.52], mats.accent, false);
+    box(scene, [15.8, 0.06, 0.12], [0, 0.34, -5.53], mats.gold, false);
+    box(scene, [6.9, 1.25, 0.18], [0, 3.78, -5.79], mats.dark, false);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.55, 1.04), new THREE.MeshBasicMaterial({
+      map: canvasTexture((ctx, width, height) => {
+        const gradient = ctx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, "#44264c");
+        gradient.addColorStop(1, "#172f43");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = "#ff775f";
+        ctx.lineWidth = 12;
+        ctx.strokeRect(10, 10, width - 20, height - 20);
+        ctx.fillStyle = "#fff2dc";
+        ctx.font = "bold 82px system-ui, sans-serif";
+        ctx.fillText("3D 小舖", 48, 106);
+        ctx.fillStyle = "#59e6d1";
+        ctx.font = "bold 40px system-ui, sans-serif";
+        ctx.fillText("CREATOR LAB  ·  OPEN LATE", 388, 100);
+      }), toneMapped: false
+    }));
+    sign.position.set(0, 3.78, -5.685);
+    scene.add(sign);
+    for (const x of [-6.8, 6.8]) {
+      box(scene, [1.3, 2.35, 0.12], [x, 2.4, -5.72], mats.dark, false);
+      const panel = box(scene, [0.92, 1.68, 0.04], [x, 2.48, -5.63], x < 0 ? mats.screen : mats.accent, false);
+      panel.material = new THREE.MeshStandardMaterial({ color: x < 0 ? 0x42d9c4 : 0xff627c, emissive: x < 0 ? 0x117b72 : 0x8a233f, emissiveIntensity: 1.2, roughness: 0.3 });
+      box(scene, [1.12, 0.1, 0.08], [x, 1.53, -5.62], mats.gold, false);
+    }
+    for (const x of [-5.4, 0, 5.4]) {
+      cylinder(scene, 0.025, 0.025, 1.15, [x, 4.9, -3.4], mats.dark, 8);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffa942, emissiveIntensity: 1.8, roughness: 0.3 }));
+      bulb.position.set(x, 4.28, -3.4);
+      bulb.castShadow = true;
+      scene.add(bulb);
+      const lampLight = new THREE.PointLight(0xffbd72, 13, 6, 2);
+      lampLight.position.set(x, 4.1, -3.4);
+      scene.add(lampLight);
+    }
+  }
+  makeBackdrop();
   function statusColor(status) {
     if (status === "working") return palette.green;
+    if (status === "queued") return palette.screen;
     if (status === "review" || status === "needs-approval") return palette.amber;
-    return palette.tile;
+    if (status === "error") return palette.accent;
+    return 0x80788c;
   }
   const positions = {
-    leader: [0, -3.2],
-    "video-editor": [-3.8, 0],
-    "shop-marketer": [0, 0],
-    copywriter: [3.8, 0],
-    publisher: [-3.8, 3.0],
-    "qa-reviewer": [0, 3.0],
-    "performance-analyst": [3.8, 3.0]
+    leader: [0, 3.15],
+    "video-editor": [-4.25, -2.75],
+    "shop-marketer": [0, -2.75],
+    copywriter: [4.25, -2.75],
+    publisher: [-4.25, 0.25],
+    "qa-reviewer": [0, 0.25],
+    "performance-analyst": [4.25, 0.25]
   };
+  const roleColors = [0x64e3d2, 0x83bfff, 0xff687e, 0xffc75e, 0xb59aff, 0xff9569, 0x73dfa2];
+  const rugColors = [0x325d65, 0x34506a, 0x673a5a, 0x6a4b43, 0x50406b, 0x6f4144, 0x3e6651];
+  const screenPalette = ["#2cfff0", "#6bbcff", "#ff7790", "#ffd36d", "#c2a2ff", "#ff9a74", "#79e6aa"];
   models = [];
   team.forEach((agent, index) => {
     const position = positions[agent.id];
     const station = new THREE.Group();
     station.position.set(position[0], 0, position[1]);
     scene.add(station);
-    const desk = box(station, [2.32, 0.15, 1.0], [0, 0.83, -0.28], mats.wood);
-    for (const x of [-0.98, 0.98]) for (const z of [-0.65, 0.1]) box(station, [0.12, 0.8, 0.12], [x, 0.4, z], mats.edge);
-    box(station, [0.7, 0.42, 0.08], [0, 1.11, -0.55], mats.dark);
-    const screen = box(station, [0.57, 0.3, 0.018], [0, 1.11, -0.495], mats.screen, false);
-    screen.rotation.y = Math.PI;
-    box(station, [0.62, 0.035, 0.2], [0, 0.92, 0.0], mats.dark);
-    const chair = box(station, [0.9, 0.14, 0.75], [0, 0.48, 1.15], mats.chair);
-    box(station, [0.86, 0.62, 0.13], [0, 0.82, 1.48], mats.chair);
-    cylinder(station, 0.055, 0.055, 0.35, [0, 0.22, 1.15], mats.dark);
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.62, 32), new THREE.MeshStandardMaterial({ color: rugColors[index], roughness: 1, transparent: true, opacity: 0.85 }));
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.006, 0.25);
+    rug.receiveShadow = true;
+    station.add(rug);
+    box(station, [2.7, 0.16, 1.2], [0, 1.02, -0.24], mats.wood);
+    box(station, [2.72, 0.045, 1.22], [0, 1.11, -0.24], mats.gold, false);
+    for (const x of [-1.12, 1.12]) for (const z of [-0.72, 0.21]) box(station, [0.14, 0.93, 0.14], [x, 0.5, z], mats.edge);
+    box(station, [0.94, 0.64, 0.12], [0, 1.49, -0.73], mats.dark);
+    const screenMap = canvasTexture((ctx, width, height) => {
+      ctx.fillStyle = "#17182a";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = screenPalette[index];
+      ctx.fillRect(22, 22, width - 44, 20);
+      ctx.fillStyle = "#aeb8d0";
+      for (let row = 0; row < 5; row++) {
+        ctx.globalAlpha = 0.26 + row * 0.04;
+        ctx.fillRect(28, 70 + row * 31, 250 + ((row * 73 + index * 27) % 300), 9);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = screenPalette[index];
+      for (let column = 0; column < 6; column++) {
+        const barHeight = 45 + ((column * 31 + index * 19) % 85);
+        ctx.fillRect(642 + column * 46, 216 - barHeight, 24, barHeight);
+      }
+    }, 960, 300);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.51), new THREE.MeshBasicMaterial({ map: screenMap, toneMapped: false }));
+    screen.position.set(0, 1.49, -0.662);
+    station.add(screen);
+    box(station, [0.92, 0.045, 0.31], [0, 1.15, 0.1], mats.dark);
+    box(station, [0.58, 0.045, 0.27], [0, 1.18, 0.12], mats.white, false);
+    ball(station, 0.09, [0.73, 1.2, 0.06], mats.accent, [1, 0.36, 1]);
+    const chairSeat = box(station, [0.92, 0.16, 0.82], [0, 0.57, 1.23], mats.chair);
+    box(station, [0.9, 0.72, 0.18], [0, 0.96, 1.61], mats.chair);
+    box(station, [0.11, 0.43, 0.12], [0, 0.26, 1.23], mats.wheel);
+    for (const side of [-1, 1]) {
+      const wheel = cylinder(station, 0.095, 0.095, 0.13, [side * 0.39, 0.13, 1.23], mats.wheel, 10);
+      wheel.rotation.z = Math.PI / 2;
+      box(station, [0.12, 0.46, 0.13], [side * 0.56, 0.8, 1.27], mats.chair);
+    }
+    const chairBand = box(station, [0.68, 0.08, 0.05], [0, 1.12, 1.51], new THREE.MeshStandardMaterial({ color: roleColors[index], emissive: roleColors[index], emissiveIntensity: 0.22 }));
+    chairBand.castShadow = false;
+    cylinder(station, 0.07, 0.07, 0.32, [0, 0.17, 1.23], mats.dark);
     const person = new THREE.Group();
-    person.position.set(0, 0, 0.82);
+    person.position.set(0, 0, 0.88);
     station.add(person);
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.37, 3, 7), mats.body);
-    torso.position.set(0, 0.76, 0.08);
+    const outfit = new THREE.MeshStandardMaterial({ color: roleColors[index], roughness: 0.68 });
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.42, 4, 10), outfit);
+    torso.position.set(0, 0.82, 0.06);
     torso.castShadow = true;
     person.add(torso);
-    ball(person, 0.27, [0, 1.25, 0.02], mats.skin, [1, 0.98, 0.95]);
-    ball(person, 0.28, [0, 1.38, 0.08], mats.hair, [1.05, 0.55, 1.05]);
+    const legs = [];
+    for (const side of [-1, 1]) {
+      const leg = cylinder(person, 0.105, 0.115, 0.42, [side * 0.14, 0.42, 0.35], mats.dark, 8);
+      leg.rotation.x = -0.55;
+      legs.push(leg);
+      ball(person, 0.13, [side * 0.14, 0.2, 0.08], mats.wheel, [1.2, 0.55, 1.8]);
+    }
+    const head = new THREE.Group();
+    head.position.set(0, 1.38, 0.05);
+    person.add(head);
+    ball(head, 0.265, [0, 0, 0], mats.skin, [1, 1.04, 0.96]);
+    ball(head, 0.275, [0, 0.15, 0.055], mats.hair, [1.03, 0.54, 1.02]);
+    ball(head, 0.12, [-0.17, 0.105, -0.025], mats.hair, [1, 0.75, 0.88]);
+    ball(head, 0.12, [0.17, 0.105, -0.025], mats.hair, [1, 0.75, 0.88]);
+    const eyes = [];
+    for (const side of [-1, 1]) {
+      const eye = ball(head, 0.035, [side * 0.09, 0.005, -0.237], mats.dark, [0.9, 0.8, 0.45]);
+      eyes.push(eye);
+    }
+    ball(head, 0.034, [0, -0.052, -0.246], mats.accent, [0.85, 0.9, 0.65]);
+    if (agent.id === "video-editor") {
+      const headset = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.038, 8, 24, Math.PI), mats.dark);
+      headset.position.set(0, 0.07, 0.05);
+      headset.rotation.z = Math.PI;
+      head.add(headset);
+      for (const side of [-1, 1]) box(head, [0.09, 0.18, 0.1], [side * 0.26, -0.005, 0.03], mats.accent);
+    }
+    if (agent.id === "copywriter") {
+      for (const side of [-1, 1]) {
+        const lens = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 5, 16), mats.dark);
+        lens.position.set(side * 0.09, 0.01, -0.245);
+        head.add(lens);
+      }
+      box(head, [0.08, 0.02, 0.02], [0, 0.01, -0.252], mats.dark, false);
+    }
     const arms = [];
     for (const side of [-1, 1]) {
       const arm = new THREE.Group();
-      arm.position.set(side * 0.24, 0.91, -0.02);
+      arm.position.set(side * 0.25, 0.97, -0.01);
       person.add(arm);
-      const sleeve = cylinder(arm, 0.095, 0.11, 0.7, [0, 0, -0.35], mats.body);
+      const sleeve = cylinder(arm, 0.105, 0.12, 0.68, [0, 0, -0.35], outfit);
       sleeve.rotation.x = Math.PI / 2;
       ball(arm, 0.09, [0, 0, -0.69], mats.skin, [1, 0.8, 0.8]);
+      const finger = box(arm, [0.12, 0.055, 0.08], [0, -0.025, -0.78], mats.skin, false);
       arms.push(arm);
     }
-    const cup = cylinder(station, 0.09, 0.11, 0.17, [0.86, 0.97, 0.04], mats.pot);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.025, 5, 36), new THREE.MeshBasicMaterial({ color: palette.tile }));
+    const cup = cylinder(station, 0.095, 0.11, 0.2, [1.02, 1.25, 0.06], mats.accent, 12);
+    cylinder(station, 0.068, 0.07, 0.018, [1.02, 1.36, 0.06], mats.white, 12);
+    const plantPot = cylinder(station, 0.16, 0.2, 0.24, [-1.02, 1.3, -0.06], mats.pot, 10);
+    for (const [leafX, leafY, leafZ, leafScale] of [[-1.17, 1.58, -0.06, 0.8], [-0.94, 1.63, -0.1, 0.72], [-1.01, 1.72, 0.02, 0.8]]) {
+      const leaf = ball(station, 0.16, [leafX, leafY, leafZ], mats.leaf, [0.55, leafScale, 0.65]);
+      leaf.rotation.z = (leafX + 1.02) * 1.6;
+    }
+    box(station, [0.26, 0.04, 0.24], [-0.52, 1.15, 0.13], mats.gold, false);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.035, 6, 48), new THREE.MeshBasicMaterial({ color: palette.tile, transparent: true, opacity: 0.8 }));
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(0, 0.025, 0.56);
+    ring.position.set(0, 0.022, 0.34);
     station.add(ring);
-    models.push({ id: agent.id, station, person, arms, torso, cup, ring, status: "idle", phase: index * 1.3 });
+    const plateCanvas = document.createElement("canvas");
+    plateCanvas.width = 620;
+    plateCanvas.height = 150;
+    const plateContext = plateCanvas.getContext("2d");
+    const plateTexture = new THREE.CanvasTexture(plateCanvas);
+    plateTexture.colorSpace = THREE.SRGBColorSpace;
+    const drawPlate = (status) => {
+      const width = plateCanvas.width;
+      const height = plateCanvas.height;
+      const ctx = plateContext;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "rgba(29,23,43,.94)";
+      ctx.beginPath();
+      ctx.roundRect(6, 6, width - 12, height - 12, 34);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff45";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      const statusHex = status === "working" ? "#ff5878" : status === "queued" ? "#5cf0db" : status === "review" || status === "needs-approval" ? "#ffc85c" : status === "error" ? "#ff7d60" : "#a9a0b4";
+      ctx.fillStyle = statusHex;
+      ctx.beginPath();
+      ctx.arc(55, height / 2, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff0e0";
+      ctx.font = "bold 47px system-ui, sans-serif";
+      ctx.fillText(agent.name, 95, 67);
+      ctx.fillStyle = statusHex;
+      ctx.font = "bold 29px system-ui, sans-serif";
+      ctx.fillText(statusNames[status] || "等待分派", 98, 123);
+      ctx.fillStyle = "#d1c1d1";
+      ctx.font = "26px system-ui, sans-serif";
+      const roleShort = agent.role.split(" · ")[0];
+      ctx.fillText(" · " + roleShort, 98 + ctx.measureText(statusNames[status] || "等待分派").width + 4, 123);
+      plateTexture.needsUpdate = true;
+    };
+    drawPlate("idle");
+    const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: plateTexture, transparent: true, depthWrite: false }));
+    plate.position.set(0, 2.54, 0.15);
+    plate.scale.set(2.45, 0.61, 1);
+    station.add(plate);
+    models.push({ id: agent.id, station, person, head, arms, legs, torso, cup, ring, plate, drawPlate, lastStatus: "idle", status: "idle", phase: index * 1.3 });
   });
 
   function resize() {
@@ -603,23 +793,26 @@ try {
     const height = Math.max(stage.clientHeight, 1);
     const aspect = width / height;
     const tilt = cameraTilt * Math.PI / 180;
-    const floorSpan = Math.sin(tilt) * (Math.abs(Math.sin(cameraYaw)) * 13 + Math.abs(Math.cos(cameraYaw)) * 10);
-    const viewHeight = Math.max(9.8, 12.8 / aspect, floorSpan + Math.cos(tilt) * 1.8 + 1.6);
+    const depthSpan = Math.abs(Math.sin(cameraYaw)) * 16.2 + Math.abs(Math.cos(cameraYaw)) * 12.2;
+    const floorSpan = Math.cos(tilt) * depthSpan;
+    const viewHeight = Math.max(8.6, 11.6 / aspect, floorSpan + Math.sin(tilt) * 4.8 + 0.9);
     camera.left = -viewHeight * aspect / 2;
     camera.right = viewHeight * aspect / 2;
     camera.top = viewHeight / 2;
     camera.bottom = -viewHeight / 2;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+    localStorage.setItem("studioCameraYaw", String(cameraYaw));
+    localStorage.setItem("studioCameraTilt", String(cameraTilt));
   }
   function updateCamera() {
     const tilt = cameraTilt * Math.PI / 180;
     camera.position.set(
       Math.sin(cameraYaw) * orbitDistance * Math.sin(tilt),
-      orbitDistance * Math.cos(tilt),
+      2.75 + orbitDistance * Math.cos(tilt),
       Math.cos(cameraYaw) * orbitDistance * Math.sin(tilt)
     );
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(0, 2.75, 0);
     angleSlider.value = String(Math.round(cameraTilt));
     angleValue.textContent = String(Math.round(cameraTilt)) + "°";
     resize();
@@ -633,7 +826,7 @@ try {
   });
   resetViewButton.addEventListener("click", () => {
     cameraYaw = 0;
-    cameraTilt = 45;
+    cameraTilt = 50;
     updateCamera();
   });
   let activePointer = null;
@@ -675,24 +868,35 @@ try {
     requestAnimationFrame(animate);
     const time = now * 0.001;
     models.forEach((model) => {
+      if (model.status !== model.lastStatus) {
+        model.drawPlate(model.status);
+        model.lastStatus = model.status;
+      }
       model.ring.material.color.set(statusColor(model.status));
       if (model.status === "working") {
-        model.person.rotation.z = Math.sin(time * 2 + model.phase) * 0.025;
-        model.arms[0].rotation.x = Math.sin(time * 12 + model.phase) * 0.1;
-        model.arms[1].rotation.x = Math.sin(time * 12 + model.phase + 1) * 0.1;
-        model.torso.position.y = 0.76 + Math.sin(time * 3 + model.phase) * 0.012;
+        model.person.rotation.z = Math.sin(time * 2 + model.phase) * 0.035;
+        model.arms[0].rotation.x = 0.08 + Math.sin(time * 11 + model.phase) * 0.16;
+        model.arms[1].rotation.x = 0.08 + Math.sin(time * 11 + model.phase + 1) * 0.16;
+        model.torso.position.y = 0.82 + Math.sin(time * 3 + model.phase) * 0.018;
+        model.head.rotation.x = Math.sin(time * 2.2 + model.phase) * 0.08;
+        model.plate.material.opacity = 0.85 + (Math.sin(time * 4 + model.phase) + 1) * 0.075;
       } else if (model.status === "idle") {
-        model.person.rotation.z = Math.sin(time + model.phase) * 0.04;
-        model.arms[1].rotation.x = Math.sin(time * 1.2 + model.phase) * 0.1;
-        model.cup.rotation.x = Math.max(0, Math.sin(time * 0.5 + model.phase)) * -0.12;
+        model.person.rotation.z = Math.sin(time * 0.7 + model.phase) * 0.06;
+        model.arms[1].rotation.x = Math.max(0, Math.sin(time * 0.75 + model.phase)) * 0.78;
+        model.arms[0].rotation.x = Math.sin(time * 0.55 + model.phase) * 0.08;
+        model.head.rotation.x = Math.sin(time * 0.7 + model.phase) * 0.12;
+        model.cup.rotation.z = Math.max(0, Math.sin(time * 0.65 + model.phase)) * -0.12;
+        model.plate.material.opacity = 0.88;
       } else {
         model.person.rotation.z = Math.sin(time * 0.6 + model.phase) * 0.015;
+        model.arms.forEach((arm) => { arm.rotation.x *= 0.9; });
+        model.plate.material.opacity = 1;
       }
     });
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
-  darkMode.addEventListener("change", () => { scene.background.set(darkMode.matches ? 0x27342e : 0xd9e5d6); });
+  darkMode.addEventListener("change", () => { scene.background.set(darkMode.matches ? 0x191827 : 0xe8cfc2); });
 } catch {
   sceneError.hidden = false;
   connectionStatus.textContent = "3D 場景無法載入；本機狀態仍可使用";
