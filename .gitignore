@@ -1,0 +1,8 @@
+# Private product photos and videos belong in the local inbox only.
+/media-inbox/*
+!/media-inbox/.gitkeep
+
+# Generated campaign assets stay on the user's computer.
+/studio-output/*
+!/studio-output/.gitkeep
+
