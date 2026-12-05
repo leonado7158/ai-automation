@@ -23,8 +23,8 @@ const BODY_LIMIT = 2 * 1024 * 1024;
 const UPLOAD_LIMIT = 250 * 1024 * 1024;
 const VALID_STATUSES = new Set(["idle", "queued", "working", "review", "needs-approval", "error"]);
 const IMAGE_TYPES = new Map([[".jpg", "image/jpeg"], [".jpeg", "image/jpeg"], [".png", "image/png"], [".webp", "image/webp"], [".gif", "image/gif"]]);
-const VIDEO_TYPES = new Set([".mp4", ".mov", ".m4v", ".webm", ".mkv"]);
-const ALLOWED_TYPES = new Set([...IMAGE_TYPES.keys(), ...VIDEO_TYPES]);
+const VIDEO_TYPES = new Map([[".mp4", "video/mp4"], [".mov", "video/quicktime"], [".m4v", "video/x-m4v"], [".webm", "video/webm"], [".mkv", "video/x-matroska"]]);
+const ALLOWED_TYPES = new Set([...IMAGE_TYPES.keys(), ...VIDEO_TYPES.keys()]);
 
 const team = [
   { id: "leader", name: "Leader", role: "接收命令 · 拆解與分派" },
@@ -164,7 +164,7 @@ async function mediaEntries() {
     entries.push({
       id: filename,
       name: filename,
-      type: IMAGE_TYPES.get(extension) || "video/" + extension.slice(1),
+      type: IMAGE_TYPES.get(extension) || VIDEO_TYPES.get(extension),
       kind: IMAGE_TYPES.has(extension) ? "image" : "video",
       size: info.size,
       updatedAt: info.mtime.toISOString(),
@@ -206,7 +206,7 @@ async function sendLocalFile(response, folder, filename, download = false) {
   }
   if (!info.isFile()) return sendJson(response, 404, { error: "找不到這個檔案。" });
   const extension = extname(safe).toLowerCase();
-  const contentType = IMAGE_TYPES.get(extension) || (extension === ".mp4" ? "video/mp4" : extension === ".svg" ? "image/svg+xml" : "application/octet-stream");
+  const contentType = IMAGE_TYPES.get(extension) || VIDEO_TYPES.get(extension) || (extension === ".svg" ? "image/svg+xml" : "application/octet-stream");
   response.writeHead(200, {
     "Content-Type": contentType,
     "Content-Length": info.size,
@@ -420,7 +420,7 @@ async function handle(request, response) {
   if (request.method === "PUT" && url.pathname === "/api/media/upload") {
     const filename = cleanFilename(url.searchParams.get("name"));
     const extension = extname(filename).toLowerCase();
-    if (!filename || !ALLOWED_TYPES.has(extension)) return sendJson(response, 415, { error: "請選擇 JPG、PNG、WebP、MP4、MOV 或 WebM 素材。" });
+    if (!filename || !ALLOWED_TYPES.has(extension)) return sendJson(response, 415, { error: "請選擇 JPG、PNG、WebP、GIF、MP4、MOV、M4V、WebM 或 MKV 素材。" });
     const target = resolve(MEDIA_DIR, filename);
     if (!isInside(MEDIA_DIR, target)) return sendJson(response, 400, { error: "檔案名稱無效。" });
     let size = 0;
