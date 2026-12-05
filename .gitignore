@@ -6,3 +6,6 @@
 /studio-output/*
 !/studio-output/.gitkeep
 
+# n8n workflow with this machine's local host settings.
+/workflows/creative-studio-command.local-windows.json
+
