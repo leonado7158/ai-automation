@@ -6,13 +6,13 @@ $StudioDirectory = Join-Path $RepoRoot "studio"
 
 New-Item -ItemType Directory -Force -Path $MediaDirectory, $OutputDirectory | Out-Null
 
-docker build -t ai-automation-studio:local $StudioDirectory
-if ($LASTEXITCODE -ne 0) { throw "工作室映像建立失敗。" }
+docker build --quiet -t ai-automation-studio:local $StudioDirectory
+if ($LASTEXITCODE -ne 0) { throw "Studio image build failed." }
 
-$ExistingContainer = docker ps -a --filter "name=^/ai-automation-studio$" --format "{{.Names}}"
+$ExistingContainer = docker ps -a --filter 'name=^/ai-automation-studio$' --format '{{.Names}}'
 if ($ExistingContainer -eq "ai-automation-studio") {
   docker rm -f ai-automation-studio | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "無法更新舊的工作室容器。" }
+  if ($LASTEXITCODE -ne 0) { throw "Unable to replace the existing studio container." }
 }
 
 docker run -d `
@@ -30,9 +30,9 @@ docker run -d `
   --mount "type=bind,source=$MediaDirectory,target=/media-inbox" `
   --mount "type=bind,source=$OutputDirectory,target=/studio-output" `
   ai-automation-studio:local
-if ($LASTEXITCODE -ne 0) { throw "工作室容器啟動失敗。" }
+if ($LASTEXITCODE -ne 0) { throw "Studio container launch failed." }
 
-Write-Host "工作室已啟動：http://localhost:4173"
-Write-Host "素材收件匣：$MediaDirectory"
-Write-Host "輸出資料夾：$OutputDirectory"
+Write-Host "Studio is running: http://localhost:4173"
+Write-Host "Media inbox: $MediaDirectory"
+Write-Host "Output folder: $OutputDirectory"
 
