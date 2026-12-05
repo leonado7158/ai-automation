@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 小舖 AI 工作室</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f2ec,#161b19);
+  --surface: light-dark(#fffdf8,#222a26);
+  --surface-2: light-dark(#eeeee5,#29322d);
+  --ink: light-dark(#26332c,#eaf0e9);
+  --muted: light-dark(#6f7b73,#a4b0a7);
+  --line: light-dark(#dfe3d9,#3b4740);
+  --green: light-dark(#477a60,#a1d1ae);
+  --green-soft: light-dark(#e4efe5,#2e4035);
+  --blue: light-dark(#526f9c,#a9c6f0);
+  --amber: light-dark(#a57635,#e7c27d);
+  --red: light-dark(#a94a42,#f0a39c);
+  font: 14px/1.45 system-ui,"Segoe UI",sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+button,input,textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px clamp(14px,3vw,34px); border-bottom:1px solid var(--line); background:var(--surface); }
+.brand { display:flex; align-items:center; gap:10px; font-weight:600; }
+.brand-mark { display:grid; place-items:center; width:32px; height:32px; border-radius:10px; background:var(--green-soft); color:var(--green); font-size:18px; }
+.connection { color:var(--muted); font-size:12px; }
+main { max-width:1440px; margin:0 auto; padding:24px clamp(14px,3vw,34px) 36px; }
+.intro { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:18px; }
+.eyebrow { margin:0 0 4px; color:var(--muted); font-size:11px; letter-spacing:.12em; }
+h1 { margin:0; font-size:25px; line-height:1.2; font-weight:600; }
+.subtitle { margin:6px 0 0; color:var(--muted); font-size:13px; }
+.layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr); gap:18px; align-items:start; }
+.workspace { min-width:0; }
+.command-box { display:grid; gap:8px; padding:14px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
+.command-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.command-head label { font-weight:500; }
+.command-hint { color:var(--muted); font-size:11px; }
+.command-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; align-items:end; }
+textarea { width:100%; min-height:68px; resize:vertical; border:1px solid var(--line); border-radius:9px; padding:10px 11px; background:var(--bg); }
+textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+.primary { min-height:44px; padding:0 15px; border:0; border-radius:9px; color:light-dark(#fff,#17231b); background:var(--green); font-weight:600; white-space:nowrap; }
+.primary:disabled { opacity:.55; cursor:wait; }
+.notice { min-height:18px; color:var(--muted); font-size:11px; }
+.scene-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:14px 0 9px; }
+.angle-label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; white-space:nowrap; }
+.angle-value { min-width:38px; color:var(--ink); font-variant-numeric:tabular-nums; font-weight:600; }
+.angle-range { width:min(230px,32vw); min-width:130px; min-height:44px; accent-color:var(--green); }
+.drag-hint { margin-left:auto; color:var(--muted); font-size:11px; }
+.reset-view { min-height:44px; padding:0 11px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-size:12px; }
+.stage { position:relative; height:390px; overflow:hidden; border-radius:14px; background:light-dark(#d9e5d6,#27342e); cursor:grab; touch-action:pan-y; user-select:none; }
+.stage.is-dragging { cursor:grabbing; }
+.stage canvas { display:block; width:100%; height:100%; }
+.stage-label,.stage-time { position:absolute; z-index:1; top:13px; color:light-dark(#405849,#d4e2d6); font-size:10px; pointer-events:none; }
+.stage-label { left:14px; padding:5px 8px; border-radius:99px; background:light-dark(#fbfaf0cc,#111a17cc); }
+.stage-time { right:14px; }
+.scene-error { position:absolute; inset:50% 20px auto; transform:translateY(-50%); text-align:center; color:var(--ink); font-size:12px; }
+.team { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; margin-top:10px; }
+.agent { display:grid; grid-template-columns:9px minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; min-height:52px; padding:7px 9px; border:1px solid transparent; border-radius:10px; background:transparent; text-align:left; }
+.agent[aria-pressed="true"] { border-color:var(--line); background:var(--surface); }
+.agent-dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+.agent[data-status="working"] .agent-dot { background:var(--green); }
+.agent[data-status="queued"] .agent-dot { background:var(--blue); }
+.agent[data-status="review"] .agent-dot,.agent[data-status="needs-approval"] .agent-dot { background:var(--amber); }
+.agent[data-status="error"] .agent-dot { background:var(--red); }
+.agent-copy { display:grid; min-width:0; gap:1px; }
+.agent-name { font-size:12px; font-weight:600; }
+.agent-role { overflow:hidden; color:var(--muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.agent-state { color:var(--muted); font-size:10px; text-align:right; white-space:nowrap; }
+.agent[data-status="working"] .agent-state { color:var(--green); }
+.agent[data-status="queued"] .agent-state { color:var(--blue); }
+.agent[data-status="review"] .agent-state,.agent[data-status="needs-approval"] .agent-state { color:var(--amber); }
+.agent[data-status="error"] .agent-state { color:var(--red); }
+.panel { min-width:0; padding:16px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
+.panel h2 { margin:0; font-size:16px; font-weight:600; }
+.panel-subtitle { margin:4px 0 14px; color:var(--muted); font-size:11px; }
+#deliverables { display:grid; gap:10px; }
+.empty { padding:16px 12px; border-radius:9px; background:var(--surface-2); color:var(--muted); font-size:12px; }
+.deliverable { padding:11px 0; border-top:1px solid var(--line); }
+.deliverable h3 { margin:0 0 4px; font-size:12px; font-weight:600; }
+.deliverable p { margin:0 0 5px; color:var(--muted); font-size:10px; }
+.deliverable pre { margin:0; max-height:220px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); font:11px/1.5 ui-monospace,Consolas,monospace; }
+.footer-note { margin-top:14px; padding:10px 12px; border-radius:9px; color:var(--muted); background:var(--surface-2); font-size:10px; }
+@media (max-width:900px) {
+  .layout { grid-template-columns:minmax(0,1fr); }
+  .panel { order:2; }
+  .stage { height:350px; }
+}
+@media (max-width:560px) {
+  .topbar { padding-inline:13px; }
+  main { padding:18px 13px 28px; }
+  h1 { font-size:22px; }
+  .command-row { grid-template-columns:minmax(0,1fr); }
+  .primary { width:100%; }
+  .scene-tools { gap:4px 8px; }
+  .angle-range { flex:1; width:auto; min-width:100px; }
+  .drag-hint { margin-left:0; }
+  .reset-view { margin-left:auto; }
+  .stage { height:300px; }
+  .team { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">✿</span><span>3D 小舖 AI 工作室</span></div>
+  <div class="connection" id="connection-status" aria-live="polite">正在連接本機工作室…</div>
+</header>
+<main>
+  <section class="intro">
+    <div><p class="eyebrow">LOCAL CREATIVE TEAM</p><h1>把命令交給 Leader</h1><p class="subtitle">Leader 會安排剪片、行銷、文案與發布準備，完成後集中給你審核。</p></div>
+  </section>
+  <div class="layout">
+    <section class="workspace" aria-label="工作室">
+      <form class="command-box" id="command-form">
+        <div class="command-head"><label for="command-input">你想讓團隊完成什麼？</label><span class="command-hint">產品資料、平台和目標越清楚，草稿越貼近需求</span></div>
+        <div class="command-row">
+          <textarea id="command-input" name="command" maxlength="6000" required placeholder="例如：替我的 3D 小舖規劃一支新品短片和 Instagram 貼文。商品資料：……"></textarea>
+          <button class="primary" id="send-command" type="submit">交給 Leader</button>
+        </div>
+        <div class="notice" id="command-notice" aria-live="polite"></div>
+      </form>
+      <div class="scene-tools">
+        <label class="angle-label" for="camera-angle">視角傾斜 <output class="angle-value" id="camera-angle-value" for="camera-angle" aria-live="polite">45°</output></label>
+        <input class="angle-range" id="camera-angle" type="range" min="20" max="70" step="1" value="45" aria-label="調整鏡頭俯仰角度">
+        <span class="drag-hint">拖動畫面可轉向</span>
+        <button class="reset-view" id="reset-view" type="button">重設視角</button>
+      </div>
+      <div class="stage" id="stage" aria-label="半俯視角 3D 工作室">
+        <span class="stage-label">LEADER + 6 SPECIALISTS</span><span class="stage-time">本機團隊</span>
+        <canvas id="studio-canvas" role="img" aria-label="Leader 和六位專員的 3D 工作室模型"></canvas>
+        <div class="scene-error" id="scene-error" hidden>3D 場景無法載入；任務狀態與產出仍可查看。</div>
+      </div>
+      <div class="team" id="team-list" aria-label="工作室成員"></div>
+    </section>
+    <aside class="panel" aria-label="工作產出">
+      <h2>工作包</h2><p class="panel-subtitle" id="package-status">尚未收到新命令。</p>
+      <div id="deliverables"><div class="empty">Leader 尚未派發任務。命令送出後，草稿會出現在這裡。</div></div>
+      <div class="footer-note">剪輯專員先產生分鏡、節奏與字幕方案；發布專員只準備草稿，不會替你上傳或發文。</div>
+    </aside>
+  </div>
+</main>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+
+const team = [
+  { id: "leader", name: "Leader", role: "接收命令 · 拆解與分派" },
+  { id: "video-editor", name: "剪片專員", role: "分鏡 · 節奏 · 字幕方案" },
+  { id: "shop-marketer", name: "3D 小舖行銷", role: "定位 · 活動 · 受眾" },
+  { id: "copywriter", name: "社群文案", role: "貼文 · 短影音文案" },
+  { id: "publisher", name: "發布專員", role: "平台格式 · 排程草稿" },
+  { id: "qa-reviewer", name: "內容檢查", role: "品牌 · 事實 · 發布前檢查" },
+  { id: "performance-analyst", name: "成效分析", role: "等待平台成效資料" }
+];
+const statusNames = { idle: "待命", queued: "排隊中", working: "工作中", review: "待你審核", "needs-approval": "待批准", error: "遇到問題" };
+const root = document.documentElement;
+const teamList = document.getElementById("team-list");
+const deliverables = document.getElementById("deliverables");
+const connectionStatus = document.getElementById("connection-status");
+const packageStatus = document.getElementById("package-status");
+const commandForm = document.getElementById("command-form");
+const commandInput = document.getElementById("command-input");
+const commandButton = document.getElementById("send-command");
+const commandNotice = document.getElementById("command-notice");
+const angleSlider = document.getElementById("camera-angle");
+const angleValue = document.getElementById("camera-angle-value");
+const resetViewButton = document.getElementById("reset-view");
+const stage = document.getElementById("stage");
+const sceneError = document.getElementById("scene-error");
+let latestState = null;
+let selectedAgentId = "leader";
+let agentButtons = new Map();
+
+function makeAgentButtons() {
+  team.forEach((agent) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "agent";
+    button.dataset.agentId = agent.id;
+    button.setAttribute("aria-pressed", String(agent.id === selectedAgentId));
+    const dot = document.createElement("span");
+    dot.className = "agent-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const copy = document.createElement("span");
+    copy.className = "agent-copy";
+    const name = document.createElement("span");
+    name.className = "agent-name";
+    name.textContent = agent.name;
+    const role = document.createElement("span");
+    role.className = "agent-role";
+    role.textContent = agent.role;
+    const status = document.createElement("span");
+    status.className = "agent-state";
+    status.textContent = "待命";
+    copy.append(name, role);
+    button.append(dot, copy, status);
+    button.addEventListener("click", () => {
+      selectedAgentId = agent.id;
+      agentButtons.forEach((item, id) => item.setAttribute("aria-pressed", String(id === selectedAgentId)));
+      models.forEach((model) => { model.selection.visible = model.id === selectedAgentId; });
+    });
+    agentButtons.set(agent.id, button);
+    teamList.append(button);
+  });
+}
+makeAgentButtons();
+
+function renderState(data) {
+  latestState = data;
+  connectionStatus.textContent = "本機工作室已連線";
+  packageStatus.textContent = data.message || "工作室就緒。";
+  (data.agents || []).forEach((agent) => {
+    const button = agentButtons.get(agent.id);
+    if (!button) return;
+    button.dataset.status = agent.status;
+    button.setAttribute("aria-label", agent.name + "，" + (statusNames[agent.status] || agent.status) + "，" + (agent.task || agent.role));
+    button.querySelector(".agent-role").textContent = agent.task || agent.role;
+    button.querySelector(".agent-state").textContent = statusNames[agent.status] || agent.status;
+    const model = models.find((item) => item.id === agent.id);
+    if (model) model.status = agent.status;
+  });
+  renderDeliverables(data.deliverables || []);
+}
+
+function renderDeliverables(items) {
+  deliverables.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Leader 尚未派發任務。命令送出後，草稿會出現在這裡。";
+    deliverables.append(empty);
+    return;
+  }
+  items.forEach((item) => {
+    const section = document.createElement("section");
+    section.className = "deliverable";
+    const title = document.createElement("h3");
+    title.textContent = item.role || item.agentId || "工作成果";
+    const task = document.createElement("p");
+    task.textContent = item.task || "";
+    const output = document.createElement("pre");
+    output.textContent = typeof item.output === "string" ? item.output : JSON.stringify(item.output || {}, null, 2);
+    section.append(title, task, output);
+    deliverables.append(section);
+  });
+}
+
+async function refreshState() {
+  try {
+    const response = await fetch("/api/state", { cache: "no-store" });
+    if (!response.ok) throw new Error("state");
+    renderState(await response.json());
+  } catch {
+    connectionStatus.textContent = "連不到本機工作室服務";
+  }
+}
+setInterval(refreshState, 1400);
+refreshState();
+
+commandForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const command = commandInput.value.trim();
+  if (!command) return;
+  commandButton.disabled = true;
+  commandNotice.textContent = "正在把命令交給 Leader…";
+  try {
+    const response = await fetch("/api/commands", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "命令送出失敗。");
+    commandNotice.textContent = "Leader 已收到命令，團隊開始處理。";
+    packageStatus.textContent = "Leader 正在拆解命令並安排專員。";
+    await refreshState();
+  } catch (error) {
+    commandNotice.textContent = error.message || "目前無法送出命令。";
+  } finally {
+    commandButton.disabled = false;
+  }
+});
+
+try {
+  const darkMode = matchMedia("(prefers-color-scheme: dark)");
+  const palette = darkMode.matches
+    ? { floor: 0x33453a, tile: 0x425247, wood: 0x806245, edge: 0x604a36, screen: 0x81b7ad, body: 0xe2e8df, green: 0x94cda7, amber: 0xe5bd72, skin: 0xe8b995, chair: 0x47574d, leaf: 0x779a7e, hair: 0x39473e }
+    : { floor: 0xcbdcc9, tile: 0xd6e3d2, wood: 0xb48558, edge: 0x806040, screen: 0x6eaaa3, body: 0x34483b, green: 0x477a60, amber: 0xad7835, skin: 0xe8b995, chair: 0x647c6b, leaf: 0x547a5c, hair: 0x39473e };
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(darkMode.matches ? 0x27342e : 0xd9e5d6);
+  const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 90);
+  const orbitDistance = 25;
+  let cameraYaw = 0;
+  let cameraTilt = 45;
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("studio-canvas"), antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+  scene.add(new THREE.HemisphereLight(0xffffff, darkMode.matches ? 0x455046 : 0x8b806e, 2.1));
+  const sun = new THREE.DirectionalLight(0xfff2d9, 3);
+  sun.position.set(-5, 12, 7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -10;
+  sun.shadow.camera.right = 10;
+  sun.shadow.camera.top = 10;
+  sun.shadow.camera.bottom = -10;
+  scene.add(sun);
+  const material = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
+  const mats = {
+    floor: material(palette.floor), tile: material(palette.tile), wood: material(palette.wood), edge: material(palette.edge),
+    screen: material(palette.screen, 0.45), body: material(palette.body), chair: material(palette.chair),
+    skin: material(palette.skin), hair: material(palette.hair), leaf: material(palette.leaf),
+    dark: material(darkMode.matches ? 0x27312b : 0x364239), pot: material(darkMode.matches ? 0x8b725b : 0xa87c59)
+  };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 10), mats.floor);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.05;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const grid = new THREE.GridHelper(13, 13, palette.tile, palette.tile);
+  grid.position.y = -0.035;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.34;
+  scene.add(grid);
+
+  function box(parent, size, position, mat, cast = true) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), mat);
+    mesh.position.set(position[0], position[1], position[2]);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function ball(parent, radius, position, mat, scale) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8), mat);
+    mesh.position.set(position[0], position[1], position[2]);
+    mesh.scale.set(scale[0], scale[1], scale[2]);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function cylinder(parent, top, bottom, height, position, mat, sides = 8) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, height, sides), mat);
+    mesh.position.set(position[0], position[1], position[2]);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function statusColor(status) {
+    if (status === "working") return palette.green;
+    if (status === "review" || status === "needs-approval") return palette.amber;
+    return palette.tile;
+  }
+  const positions = {
+    leader: [0, -3.2],
+    "video-editor": [-3.8, 0],
+    "shop-marketer": [0, 0],
+    copywriter: [3.8, 0],
+    publisher: [-3.8, 3.0],
+    "qa-reviewer": [0, 3.0],
+    "performance-analyst": [3.8, 3.0]
+  };
+  const models = [];
+  team.forEach((agent, index) => {
+    const position = positions[agent.id];
+    const station = new THREE.Group();
+    station.position.set(position[0], 0, position[1]);
+    scene.add(station);
+    const desk = box(station, [2.32, 0.15, 1.0], [0, 0.83, -0.28], mats.wood);
+    for (const x of [-0.98, 0.98]) for (const z of [-0.65, 0.1]) box(station, [0.12, 0.8, 0.12], [x, 0.4, z], mats.edge);
+    box(station, [0.7, 0.42, 0.08], [0, 1.11, -0.55], mats.dark);
+    const screen = box(station, [0.57, 0.3, 0.018], [0, 1.11, -0.495], mats.screen, false);
+    screen.rotation.y = Math.PI;
+    box(station, [0.62, 0.035, 0.2], [0, 0.92, 0.0], mats.dark);
+    const chair = box(station, [0.9, 0.14, 0.75], [0, 0.48, 1.15], mats.chair);
+    box(station, [0.86, 0.62, 0.13], [0, 0.82, 1.48], mats.chair);
+    cylinder(station, 0.055, 0.055, 0.35, [0, 0.22, 1.15], mats.dark);
+    const person = new THREE.Group();
+    person.position.set(0, 0, 0.82);
+    station.add(person);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.37, 3, 7), mats.body);
+    torso.position.set(0, 0.76, 0.08);
+    torso.castShadow = true;
+    person.add(torso);
+    ball(person, 0.27, [0, 1.25, 0.02], mats.skin, [1, 0.98, 0.95]);
+    ball(person, 0.28, [0, 1.38, 0.08], mats.hair, [1.05, 0.55, 1.05]);
+    const arms = [];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.24, 0.91, -0.02);
+      person.add(arm);
+      const sleeve = cylinder(arm, 0.095, 0.11, 0.7, [0, 0, -0.35], mats.body);
+      sleeve.rotation.x = Math.PI / 2;
+      ball(arm, 0.09, [0, 0, -0.69], mats.skin, [1, 0.8, 0.8]);
+      arms.push(arm);
+    }
+    const cup = cylinder(station, 0.09, 0.11, 0.17, [0.86, 0.97, 0.04], mats.pot);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.025, 5, 36), new THREE.MeshBasicMaterial({ color: palette.tile }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.025, 0.56);
+    station.add(ring);
+    models.push({ id: agent.id, station, person, arms, torso, cup, ring, status: "idle", phase: index * 1.3 });
+  });
+
+  function resize() {
+    const stage = document.getElementById("stage");
+    const width = Math.max(stage.clientWidth, 1);
+    const height = Math.max(stage.clientHeight, 1);
+    const aspect = width / height;
+    const tilt = cameraTilt * Math.PI / 180;
+    const floorSpan = Math.sin(tilt) * (Math.abs(Math.sin(cameraYaw)) * 13 + Math.abs(Math.cos(cameraYaw)) * 10);
+    const viewHeight = Math.max(9.8, 12.8 / aspect, floorSpan + Math.cos(tilt) * 1.8 + 1.6);
+    camera.left = -viewHeight * aspect / 2;
+    camera.right = viewHeight * aspect / 2;
+    camera.top = viewHeight / 2;
+    camera.bottom = -viewHeight / 2;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+  function updateCamera() {
+    const tilt = cameraTilt * Math.PI / 180;
+    camera.position.set(
+      Math.sin(cameraYaw) * orbitDistance * Math.sin(tilt),
+      orbitDistance * Math.cos(tilt),
+      Math.cos(cameraYaw) * orbitDistance * Math.sin(tilt)
+    );
+    camera.lookAt(0, 0, 0);
+    angleSlider.value = String(Math.round(cameraTilt));
+    angleValue.textContent = String(Math.round(cameraTilt)) + "°";
+    resize();
+  }
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(stage);
+  updateCamera();
+  angleSlider.addEventListener("input", () => {
+    cameraTilt = Number(angleSlider.value);
+    updateCamera();
+  });
+  resetViewButton.addEventListener("click", () => {
+    cameraYaw = 0;
+    cameraTilt = 45;
+    updateCamera();
+  });
+  let activePointer = null;
+  let previousX = 0;
+  let previousY = 0;
+  stage.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    activePointer = event.pointerId;
+    previousX = event.clientX;
+    previousY = event.clientY;
+    stage.classList.add("is-dragging");
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener("pointermove", (event) => {
+    if (activePointer !== event.pointerId) return;
+    cameraYaw -= (event.clientX - previousX) * 0.008;
+    cameraTilt = Math.max(20, Math.min(70, cameraTilt + (event.clientY - previousY) * 0.12));
+    previousX = event.clientX;
+    previousY = event.clientY;
+    updateCamera();
+  });
+  function finishDrag(event) {
+    if (activePointer !== event.pointerId) return;
+    activePointer = null;
+    stage.classList.remove("is-dragging");
+    if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+  }
+  stage.addEventListener("pointerup", finishDrag);
+  stage.addEventListener("pointercancel", finishDrag);
+  models.forEach((model) => {
+    const button = agentButtons.get(model.id);
+    button.addEventListener("focus", () => {
+      selectedAgentId = model.id;
+      models.forEach((item) => { item.ring.visible = item.id === selectedAgentId; });
+    });
+  });
+  models.forEach((model) => { model.ring.visible = model.id === selectedAgentId; });
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const time = now * 0.001;
+    models.forEach((model) => {
+      model.ring.material.color.set(statusColor(model.status));
+      if (model.status === "working") {
+        model.person.rotation.z = Math.sin(time * 2 + model.phase) * 0.025;
+        model.arms[0].rotation.x = Math.sin(time * 12 + model.phase) * 0.1;
+        model.arms[1].rotation.x = Math.sin(time * 12 + model.phase + 1) * 0.1;
+        model.torso.position.y = 0.76 + Math.sin(time * 3 + model.phase) * 0.012;
+      } else if (model.status === "idle") {
+        model.person.rotation.z = Math.sin(time + model.phase) * 0.04;
+        model.arms[1].rotation.x = Math.sin(time * 1.2 + model.phase) * 0.1;
+        model.cup.rotation.x = Math.max(0, Math.sin(time * 0.5 + model.phase)) * -0.12;
+      } else {
+        model.person.rotation.z = Math.sin(time * 0.6 + model.phase) * 0.015;
+      }
+    });
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+  darkMode.addEventListener("change", () => { scene.background.set(darkMode.matches ? 0x27342e : 0xd9e5d6); });
+} catch {
+  sceneError.hidden = false;
+  connectionStatus.textContent = "3D 場景無法載入；本機狀態仍可使用";
+}
