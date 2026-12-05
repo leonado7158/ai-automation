@@ -21,7 +21,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const body = $json.body || $json;\nconst command = String(body.command || \"\").trim();\nif (!command) throw new Error(\"command is required\");\nconst commandId = String(body.commandId || $execution.id || Date.now());\nreturn [{ json: { commandId, command } }];\n"
+        "jsCode": "const incoming = $input.first().json || {};\nconst body = incoming.body || incoming;\nconst command = String(body.command || \"\").trim();\nif (!command) throw new Error(\"command is required\");\nconst commandId = String(body.commandId || $execution.id || Date.now());\nreturn [{ json: { commandId, command } }];\n"
       },
       "id": "7d1274a6-4e4d-4ef0-a741-01d47d9a01a2",
       "name": "Normalize command",
