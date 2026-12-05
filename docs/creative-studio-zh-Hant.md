@@ -16,7 +16,14 @@
 
 ## 啟動
 
-在已複製的 repository 根目錄開啟 PowerShell、終端機或 WSL：
+第一次使用時，在 PowerShell、終端機或 WSL 執行：
+
+~~~sh
+git clone https://github.com/leonado7158/ai-automation.git
+cd ai-automation
+~~~
+
+之後進入 repository 根目錄啟動服務：
 
 ~~~sh
 docker compose up -d
