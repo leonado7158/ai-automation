@@ -1,48 +1,47 @@
-# 馬來西亞 Google Trends AI 摘要
+# 3D 小舖 AI 工作室
 
-這是一個可自行匯入 n8n 的本機 starter：每天讀取 Google Trends 馬來西亞「Trending Now」RSS，交給本機 Ollama 的 Qwen 2.5 7B 產生繁體中文摘要。
+這是可在本機啟動的工作室 starter。你輸入命令後，Leader 透過 n8n 將工作分派給剪片、3D 小舖行銷、社群文案、發布準備與內容檢查專員。Qwen 2.5 7B 產生的狀態與草稿會顯示在半俯視 3D 工作室。
 
-## 工作流程會做什麼
-
-- 每天馬來西亞時間 08:00 讀取趨勢 RSS；也可以在 n8n 裡手動執行。
-- 把最多 10 個趨勢項目交給本機 Qwen 2.5 7B，整理今日焦點、可測試的內容角度和待核實事項。
-- 將結果顯示在 n8n 的執行資料中（`reportMarkdown` 欄位）。目前不會寄送郵件或發佈到其他服務。
-- n8n 與 Ollama 以 Docker Compose 在同一台電腦執行；只有 Google Trends RSS 需要網路連線。
-
-這裡使用的是 Google Trends「Trending Now」RSS，不是 Google Trends API Alpha。RSS 適合查看近期熱門搜尋，不提供自訂關鍵字的長期歷史趨勢。
+工作室提供可調整的鏡頭傾斜角和拖曳轉向。工作狀態由 n8n 事件更新；模型動畫只是視覺呈現。
 
 ## 快速開始
 
-1. 安裝 Docker Desktop（Windows、macOS）或 Docker Engine 與 Docker Compose（Linux）。
-2. 複製此 repository，進入資料夾。
-3. 啟動服務並下載模型：
+需要 Docker Desktop 或 Docker Engine + Compose v2，以及網路連線以下載映像檔、Three.js 模組和 Ollama 模型。
 
-   ```
-   docker compose up -d
-   docker compose exec ollama ollama pull qwen2.5:7b
-   ```
+~~~sh
+docker compose up -d
+docker compose exec ollama ollama pull qwen2.5:7b
+docker compose ps
+~~~
 
-4. 前往 [http://localhost:5678](http://localhost:5678)，建立 n8n 管理帳戶。
-5. 從 n8n 工作流程選單選擇 **Import from File**，匯入 `workflows/malaysia-google-trends-qwen2.5.json`。
-6. 先按 **Execute Workflow** 手動執行，並在最後的 **Format report** 節點查看 `reportMarkdown`。
-7. 若結果正常，按 **Publish** 啟用每日排程。排程時間為馬來西亞時間 08:00。
+打開：
 
-完整設定、測試和疑難排解步驟請看 [中文安裝指南](docs/setup-zh-Hant.md)。
+- 工作室：<http://localhost:4173>
+- n8n：<http://localhost:5678>
 
-> 模型下載約 4.7 GB，另需 Docker 映像檔空間。模型運算速度取決於電腦可用記憶體與硬體。排程只會在電腦、Docker 與容器保持運作時執行。本專案尚未在你的電腦上安裝或啟動。
+在 n8n 匯入 workflows/creative-studio-command.json 並發佈，接著回到工作室把命令交給 Leader。完整步驟見 [工作室設定指南](docs/creative-studio-zh-Hant.md)。
+
+## 團隊分工
+
+- **Leader**：接收命令、拆解和分派工作、整理成果。
+- **剪片專員**：提供分鏡、剪輯節奏、字幕與素材需求。
+- **3D 小舖行銷**：提出受眾、商品定位和活動角度。
+- **社群文案**：撰寫貼文、短影音文案、CTA 和 hashtags。
+- **發布專員**：整理平台格式和發布草稿，等你批准。
+- **內容檢查**：列出事實、授權與品牌檢查項目。
+- **成效分析**：預留接入平台數據，尚未連接。
+
+## 目前可以與尚未包含的功能
+
+目前工作流程會呼叫本機 Qwen 產生 Leader 分工摘要和四份專員草稿，並把工作狀態及草稿回傳工作室。剪片工作會先產出剪輯方案，尚未讀取素材或轉出影片；發布專員不會連接平台帳號，不會排程或發文。草稿需人工確認商品規格、價格、素材使用權和平台格式。
+
+這個 starter 不會自動開啟你電腦上的應用程式，也不代表 n8n 目前已經在你的電腦執行。你需按上方步驟啟動服務並發佈工作流程。面板目前使用程序生成的低多邊形角色，後續可替換畫風、模型和鏡頭角度。
 
 ## 專案檔案
 
-- `compose.yaml`：本機 n8n 與 Ollama 服務。
-- `workflows/malaysia-google-trends-qwen2.5.json`：可匯入 n8n 的工作流程。
-- `docs/setup-zh-Hant.md`：安裝、匯入、測試與疑難排解。
-
-## 資料來源與文件
-
-- [Google Trends：探索目前的熱門搜尋](https://support.google.com/trends/answer/3076011?hl=zh-Hant)：說明 Trending Now、國家選擇和 RSS 匯出。
-- [Google Trends Malaysia](https://trends.google.com/trending?geo=MY)
-- [Google Trends API Alpha](https://developers.google.com/search/apis/trends)：與本專案所用 RSS 不同，目前需申請 Alpha 存取。
-- [n8n 匯入與匯出工作流程](https://docs.n8n.io/build/manage-workflows/export-and-import/)
-- [n8n Schedule Trigger](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.scheduletrigger/)
-- [Ollama Chat API](https://docs.ollama.com/api/chat)
-- [Ollama Qwen 2.5 模型](https://ollama.com/library/qwen2.5)
+- studio/index.html：工作室介面與 3D 場景。
+- studio/server.mjs：本機工作室伺服器及 n8n 狀態橋接。
+- workflows/creative-studio-command.json：Leader 與專員草稿工作流程。
+- docs/creative-studio-zh-Hant.md：工作室安裝、匯入、測試與限制。
+- workflows/malaysia-google-trends-qwen2.5.json：先前的 Google Trends Malaysia 範例流程。
+- docs/setup-zh-Hant.md：Google Trends 範例的原安裝指南。
