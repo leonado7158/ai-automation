@@ -9,6 +9,8 @@
 需要 Docker Desktop 或 Docker Engine + Compose v2，以及網路連線以下載映像檔、Three.js 模組和 Ollama 模型。
 
 ~~~sh
+git clone https://github.com/leonado7158/ai-automation.git
+cd ai-automation
 docker compose up -d
 docker compose exec ollama ollama pull qwen2.5:7b
 docker compose ps
