@@ -35,7 +35,7 @@ main { max-width:1440px; margin:0 auto; padding:24px clamp(14px,3vw,34px) 36px; 
 .eyebrow { margin:0 0 4px; color:var(--muted); font-size:11px; letter-spacing:.12em; }
 h1 { margin:0; font-size:25px; line-height:1.2; font-weight:600; }
 .subtitle { margin:6px 0 0; color:var(--muted); font-size:13px; }
-.layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr); gap:18px; align-items:start; }
+.layout { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr); gap:18px; align-items:start; }
 .workspace { min-width:0; }
 .command-box { display:grid; gap:8px; padding:14px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
 .command-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
@@ -70,7 +70,7 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
 .agent[data-status="error"] .agent-dot { background:var(--red); }
 .agent-copy { display:grid; min-width:0; gap:1px; }
 .agent-name { font-size:12px; font-weight:600; }
-.agent-role { overflow:hidden; color:var(--muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.agent-role { display:none; }
 .agent-state { color:var(--muted); font-size:10px; text-align:right; white-space:nowrap; }
 .agent[data-status="working"] .agent-state { color:var(--green); }
 .agent[data-status="queued"] .agent-state { color:var(--blue); }
@@ -79,12 +79,33 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
 .panel { min-width:0; padding:16px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
 .panel h2 { margin:0; font-size:16px; font-weight:600; }
 .panel-subtitle { margin:4px 0 14px; color:var(--muted); font-size:11px; }
-#deliverables { display:grid; gap:10px; }
+.chat-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.chat-status { color:var(--muted); font-size:11px; }
+.messages { display:grid; gap:10px; min-height:210px; max-height:410px; overflow:auto; padding:14px 2px; }
+.bubble { max-width:94%; padding:10px 12px; border-radius:12px; background:var(--surface-2); white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; }
+.bubble.user { justify-self:end; color:light-dark(#fff,#17231b); background:var(--green); }
+.bubble-label { display:block; margin-bottom:4px; opacity:.7; font-size:10px; }
+.chat-empty { align-self:center; padding:20px 12px; text-align:center; color:var(--muted); font-size:12px; }
+.asset-list { display:grid; gap:9px; margin-top:10px; }
+.asset-card { overflow:hidden; border:1px solid var(--line); border-radius:11px; background:var(--bg); }
+.asset-card img,.asset-card video { display:block; width:100%; max-height:340px; object-fit:contain; background:#171a18; }
+.asset-meta { display:grid; gap:5px; padding:10px 11px; }
+.asset-meta strong { font-size:11px; }
+.asset-meta a { color:var(--green); font-size:11px; }
+.media-box { display:grid; gap:9px; margin-top:12px; padding:13px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.media-toolbar { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.media-toolbar strong { font-size:12px; }
+.media-actions { display:flex; align-items:center; gap:7px; }
+.secondary { min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-size:11px; }
+.media-hint { color:var(--muted); font-size:10px; }
+.media-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; }
+.media-item { position:relative; overflow:hidden; min-width:0; border:1px solid var(--line); border-radius:9px; background:var(--bg); }
+.media-item input { position:absolute; z-index:2; top:8px; left:8px; width:18px; height:18px; accent-color:var(--green); }
+.media-preview { display:grid; place-items:center; height:94px; background:var(--surface-2); color:var(--muted); font-size:28px; }
+.media-preview img,.media-preview video { width:100%; height:100%; object-fit:cover; }
+.media-name { overflow:hidden; padding:7px 8px 8px; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
+.folder-path { overflow-wrap:anywhere; color:var(--muted); font:10px/1.5 ui-monospace,Consolas,monospace; }
 .empty { padding:16px 12px; border-radius:9px; background:var(--surface-2); color:var(--muted); font-size:12px; }
-.deliverable { padding:11px 0; border-top:1px solid var(--line); }
-.deliverable h3 { margin:0 0 4px; font-size:12px; font-weight:600; }
-.deliverable p { margin:0 0 5px; color:var(--muted); font-size:10px; }
-.deliverable pre { margin:0; max-height:220px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); font:11px/1.5 ui-monospace,Consolas,monospace; }
 .footer-note { margin-top:14px; padding:10px 12px; border-radius:9px; color:var(--muted); background:var(--surface-2); font-size:10px; }
 @media (max-width:900px) {
   .layout { grid-template-columns:minmax(0,1fr); }
@@ -103,6 +124,8 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
   .reset-view { margin-left:auto; }
   .stage { height:300px; }
   .team { grid-template-columns:1fr; }
+  .messages { max-height:330px; }
+  .media-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 </style>
 </head>
@@ -113,18 +136,24 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
 </header>
 <main>
   <section class="intro">
-    <div><p class="eyebrow">LOCAL CREATIVE TEAM</p><h1>把命令交給 Leader</h1><p class="subtitle">Leader 會安排剪片、行銷、文案與發布準備，完成後集中給你審核。</p></div>
+    <div><p class="eyebrow">LOCAL CREATIVE TEAM</p><h1>小舖創意工作室</h1><p class="subtitle">點開團隊成員查看對話；選好素材後，剪片與行銷專員會交付可下載草稿。</p></div>
   </section>
   <div class="layout">
     <section class="workspace" aria-label="工作室">
       <form class="command-box" id="command-form">
-        <div class="command-head"><label for="command-input">你想讓團隊完成什麼？</label><span class="command-hint">產品資料、平台和目標越清楚，草稿越貼近需求</span></div>
+        <div class="command-head"><label for="command-input">傳訊息給 Leader</label><span class="command-hint">價格、規格等未提供的資料會留給你核對</span></div>
         <div class="command-row">
-          <textarea id="command-input" name="command" maxlength="6000" required placeholder="例如：替我的 3D 小舖規劃一支新品短片和 Instagram 貼文。商品資料：……"></textarea>
-          <button class="primary" id="send-command" type="submit">交給 Leader</button>
+          <textarea id="command-input" name="command" maxlength="6000" required placeholder="例如：替這個新品做一支直式短片和 Instagram 宣傳圖。商品資料：……"></textarea>
+          <button class="primary" id="send-command" type="submit">送出</button>
         </div>
         <div class="notice" id="command-notice" aria-live="polite"></div>
       </form>
+      <section class="media-box" aria-label="專用素材收件匣">
+        <div class="media-toolbar"><strong>素材收件匣</strong><div class="media-actions"><button class="secondary" id="refresh-media" type="button">重新整理</button><label class="secondary" for="media-upload" style="display:grid;place-items:center;cursor:pointer">加入檔案</label><input id="media-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,video/x-m4v" multiple hidden></div></div>
+        <div class="media-hint" id="media-hint">選取商品圖片或影片；只會使用你選取的檔案，單檔上限 250 MB。</div>
+        <div class="media-list" id="media-list"><div class="empty">收件匣是空的。可加入檔案，或把素材放進下方專用資料夾後按「重新整理」。</div></div>
+        <div class="folder-path" id="folder-path"></div>
+      </section>
       <div class="scene-tools">
         <label class="angle-label" for="camera-angle">視角傾斜 <output class="angle-value" id="camera-angle-value" for="camera-angle" aria-live="polite">45°</output></label>
         <input class="angle-range" id="camera-angle" type="range" min="20" max="70" step="1" value="45" aria-label="調整鏡頭俯仰角度">
@@ -136,31 +165,39 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
         <canvas id="studio-canvas" role="img" aria-label="Leader 和六位專員的 3D 工作室模型"></canvas>
         <div class="scene-error" id="scene-error" hidden>3D 場景無法載入；任務狀態與產出仍可查看。</div>
       </div>
-      <div class="team" id="team-list" aria-label="工作室成員"></div>
+      <div class="team" id="team-list" aria-label="團隊成員狀態"></div>
     </section>
-    <aside class="panel" aria-label="工作產出">
-      <h2>工作包</h2><p class="panel-subtitle" id="package-status">尚未收到新命令。</p>
-      <div id="deliverables"><div class="empty">Leader 尚未派發任務。命令送出後，草稿會出現在這裡。</div></div>
-      <div class="footer-note">剪輯專員先產生分鏡、節奏與字幕方案；發布專員只準備草稿，不會替你上傳或發文。</div>
+    <aside class="panel chat-panel" aria-label="團隊對話與成果">
+      <div class="chat-heading"><div><h2 id="chat-title">Leader</h2><p class="panel-subtitle" id="package-status">尚未收到新命令。</p></div><span class="chat-status" id="chat-status">待命</span></div>
+      <div class="messages" id="messages" aria-live="polite"><div class="chat-empty">這裡會顯示你和所選成員的對話及工作草稿。</div></div>
+      <section aria-label="可下載成果"><h2 style="font-size:13px">工作成果</h2><div class="asset-list" id="asset-list"><div class="empty">選取素材並送出命令後，影片和宣傳圖會出現在這裡。</div></div></section>
+      <div class="footer-note">短片由你選取的素材剪成直式 MP4，預設靜音，另附 SRT 字幕稿。宣傳圖會使用你的素材排成 SVG。檢查文案、商品資訊與素材授權後再發布。</div>
     </aside>
   </div>
 </main>
 <script type="module">
 const team = [
   { id: "leader", name: "Leader", role: "接收命令 · 拆解與分派" },
-  { id: "video-editor", name: "剪片專員", role: "分鏡 · 節奏 · 字幕方案" },
-  { id: "shop-marketer", name: "3D 小舖行銷", role: "定位 · 活動 · 受眾" },
+  { id: "video-editor", name: "剪片專員", role: "影片剪輯 · 字幕草稿" },
+  { id: "shop-marketer", name: "3D 小舖行銷", role: "宣傳視覺 · 活動角度" },
   { id: "copywriter", name: "社群文案", role: "貼文 · 短影音文案" },
   { id: "publisher", name: "發布專員", role: "平台格式 · 排程草稿" },
   { id: "qa-reviewer", name: "內容檢查", role: "品牌 · 事實 · 發布前檢查" },
   { id: "performance-analyst", name: "成效分析", role: "等待平台成效資料" }
 ];
 const statusNames = { idle: "待命", queued: "排隊中", working: "工作中", review: "待你審核", "needs-approval": "待批准", error: "遇到問題" };
-const root = document.documentElement;
 const teamList = document.getElementById("team-list");
-const deliverables = document.getElementById("deliverables");
 const connectionStatus = document.getElementById("connection-status");
 const packageStatus = document.getElementById("package-status");
+const chatTitle = document.getElementById("chat-title");
+const chatStatus = document.getElementById("chat-status");
+const messages = document.getElementById("messages");
+const assetList = document.getElementById("asset-list");
+const mediaList = document.getElementById("media-list");
+const mediaHint = document.getElementById("media-hint");
+const folderPath = document.getElementById("folder-path");
+const mediaUpload = document.getElementById("media-upload");
+const refreshMediaButton = document.getElementById("refresh-media");
 const commandForm = document.getElementById("command-form");
 const commandInput = document.getElementById("command-input");
 const commandButton = document.getElementById("send-command");
@@ -181,6 +218,8 @@ let latestState = null;
 let selectedAgentId = "leader";
 let agentButtons = new Map();
 let models = [];
+let renderedConversationKey = "";
+let renderedAssetsKey = "";
 
 function makeAgentButtons() {
   team.forEach((agent) => {
@@ -208,7 +247,8 @@ function makeAgentButtons() {
     button.addEventListener("click", () => {
       selectedAgentId = agent.id;
       agentButtons.forEach((item, id) => item.setAttribute("aria-pressed", String(id === selectedAgentId)));
-      models.forEach((model) => { model.selection.visible = model.id === selectedAgentId; });
+      models.forEach((model) => { model.ring.visible = model.id === selectedAgentId; });
+      renderSelectedConversation();
     });
     agentButtons.set(agent.id, button);
     teamList.append(button);
@@ -225,35 +265,156 @@ function renderState(data) {
     if (!button) return;
     button.dataset.status = agent.status;
     button.setAttribute("aria-label", agent.name + "，" + (statusNames[agent.status] || agent.status) + "，" + (agent.task || agent.role));
-    button.querySelector(".agent-role").textContent = agent.task || agent.role;
     button.querySelector(".agent-state").textContent = statusNames[agent.status] || agent.status;
     const model = models.find((item) => item.id === agent.id);
     if (model) model.status = agent.status;
   });
-  renderDeliverables(data.deliverables || []);
+  renderSelectedConversation();
+  renderAssets(data.assets || []);
 }
 
-function renderDeliverables(items) {
-  deliverables.replaceChildren();
+function renderSelectedConversation() {
+  const agent = team.find((item) => item.id === selectedAgentId) || team[0];
+  const current = latestState?.agents?.find((item) => item.id === selectedAgentId);
+  chatTitle.textContent = agent.name;
+  chatStatus.textContent = statusNames[current?.status || "idle"] || "待命";
+  const transcript = latestState?.conversations?.[selectedAgentId] || [];
+  const key = selectedAgentId + JSON.stringify(transcript);
+  if (key === renderedConversationKey) return;
+  renderedConversationKey = key;
+  messages.replaceChildren();
+  if (!transcript.length) {
+    const empty = document.createElement("div");
+    empty.className = "chat-empty";
+    empty.textContent = selectedAgentId === "leader" ? "把工作交代給 Leader，或點選剪片／行銷專員查看目前狀態。" : "這位成員目前沒有新訊息。收到任務後，工作草稿會顯示在這裡。";
+    messages.append(empty);
+    return;
+  }
+  transcript.forEach((message) => {
+    const bubble = document.createElement("article");
+    bubble.className = "bubble" + (message.role === "user" ? " user" : "");
+    if (message.title) {
+      const label = document.createElement("span");
+      label.className = "bubble-label";
+      label.textContent = message.title;
+      bubble.append(label);
+    }
+    const body = document.createElement("span");
+    body.textContent = message.text || "";
+    bubble.append(body);
+    messages.append(bubble);
+  });
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function renderAssets(items) {
+  const key = JSON.stringify(items);
+  if (key === renderedAssetsKey) return;
+  renderedAssetsKey = key;
+  assetList.replaceChildren();
   if (!items.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
-    empty.textContent = "Leader 尚未派發任務。命令送出後，草稿會出現在這裡。";
-    deliverables.append(empty);
+    empty.textContent = "選取素材並送出命令後，影片和宣傳圖會出現在這裡。";
+    assetList.append(empty);
     return;
   }
   items.forEach((item) => {
-    const section = document.createElement("section");
-    section.className = "deliverable";
-    const title = document.createElement("h3");
-    title.textContent = item.role || item.agentId || "工作成果";
-    const task = document.createElement("p");
-    task.textContent = item.task || "";
-    const output = document.createElement("pre");
-    output.textContent = typeof item.output === "string" ? item.output : JSON.stringify(item.output || {}, null, 2);
-    section.append(title, task, output);
-    deliverables.append(section);
+    const card = document.createElement("article");
+    card.className = "asset-card";
+    if (item.kind === "video") {
+      const video = document.createElement("video");
+      video.src = item.url;
+      video.controls = true;
+      video.preload = "metadata";
+      card.append(video);
+    } else if (item.kind === "image") {
+      const image = document.createElement("img");
+      image.src = item.url;
+      image.alt = item.label || item.name;
+      card.append(image);
+    }
+    const meta = document.createElement("div");
+    meta.className = "asset-meta";
+    const title = document.createElement("strong");
+    title.textContent = item.label || item.name;
+    const link = document.createElement("a");
+    link.href = item.downloadUrl || item.url;
+    link.textContent = "下載「" + item.name + "」";
+    link.download = item.name;
+    meta.append(title, link);
+    card.append(meta);
+    assetList.append(card);
   });
+}
+
+function selectedMediaNames() {
+  return [...mediaList.querySelectorAll("input[type=checkbox]:checked")].map((input) => input.value);
+}
+
+function updateMediaHint() {
+  const count = selectedMediaNames().length;
+  mediaHint.textContent = count ? `已選 ${count} 個素材。影片會製成直式靜音草稿，宣傳圖使用第一個可用畫面。` : "選取商品圖片或影片；只會使用你選取的檔案，單檔上限 250 MB。";
+}
+
+function handleMediaSelection(event) {
+  if (event.currentTarget.checked && selectedMediaNames().length > 7) {
+    event.currentTarget.checked = false;
+    mediaHint.textContent = "一次最多選 7 個素材。";
+    return;
+  }
+  updateMediaHint();
+}
+
+async function refreshMedia() {
+  const selected = new Set(selectedMediaNames());
+  try {
+    const response = await fetch("/api/media", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "無法讀取收件匣");
+    folderPath.textContent = "專用資料夾：" + data.folder;
+    mediaList.replaceChildren();
+    if (!data.items.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "收件匣是空的。可加入檔案，或把素材放進專用資料夾後按「重新整理」。";
+      mediaList.append(empty);
+      updateMediaHint();
+      return;
+    }
+    data.items.forEach((item) => {
+      const card = document.createElement("label");
+      card.className = "media-item";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = item.name;
+      checkbox.checked = selected.has(item.name);
+      checkbox.addEventListener("change", handleMediaSelection);
+      const preview = document.createElement("div");
+      preview.className = "media-preview";
+      if (item.kind === "image") {
+        const image = document.createElement("img");
+        image.src = item.url;
+        image.alt = "";
+        preview.append(image);
+      } else {
+        const video = document.createElement("video");
+        video.src = item.url;
+        video.muted = true;
+        video.preload = "metadata";
+        preview.append(video);
+      }
+      const name = document.createElement("div");
+      name.className = "media-name";
+      name.title = item.name;
+      name.textContent = item.name;
+      card.append(checkbox, preview, name);
+      mediaList.append(card);
+    });
+    updateMediaHint();
+  } catch (error) {
+    mediaHint.textContent = error.message;
+  }
 }
 
 async function refreshState() {
@@ -267,22 +428,41 @@ async function refreshState() {
 }
 setInterval(refreshState, 1400);
 refreshState();
+refreshMedia();
+refreshMediaButton.addEventListener("click", refreshMedia);
+
+mediaUpload.addEventListener("change", async () => {
+  const files = [...mediaUpload.files];
+  if (!files.length) return;
+  for (const file of files) {
+    mediaHint.textContent = "正在加入「" + file.name + "」…";
+    try {
+      const response = await fetch("/api/media/upload?name=" + encodeURIComponent(file.name), { method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "加入失敗");
+    } catch (error) {
+      mediaHint.textContent = file.name + "：" + error.message;
+    }
+  }
+  mediaUpload.value = "";
+  await refreshMedia();
+});
 
 commandForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const command = commandInput.value.trim();
   if (!command) return;
   commandButton.disabled = true;
-  commandNotice.textContent = "正在把命令交給 Leader…";
+  commandNotice.textContent = "正在把命令和選取的素材交給團隊…";
   try {
     const response = await fetch("/api/commands", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command })
+      body: JSON.stringify({ command, mediaIds: selectedMediaNames() })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "命令送出失敗。");
-    commandNotice.textContent = "Leader 已收到命令，團隊開始處理。";
+    commandNotice.textContent = selectedMediaNames().length ? "Leader 已收到命令，剪片與行銷專員也開始處理素材。" : "Leader 已收到命令，團隊開始處理。";
     packageStatus.textContent = "Leader 正在拆解命令並安排專員。";
     await refreshState();
   } catch (error) {
@@ -520,3 +700,4 @@ try {
 </script>
 </body>
 </html>
+
