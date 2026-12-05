@@ -36,7 +36,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-studio.ps1
 5. 行銷專員將第一個可用商品畫面排成 4:5、1080×1350 PNG 宣傳圖，另存可編輯 SVG 原稿。
 6. 工作室會在「工作成果」顯示預覽與下載連結，成品同時存到 `studio-output`。
 
-以上是實際以所選素材組成的編輯草稿；不會從文字生成新的商品照片／影片，也不會自動加音樂、發布到 Instagram 或其他帳號。發布前請人工核對價格、規格、文案與素材授權。若想要完整 AI 生成影片或仿製特定廣告畫風，後續需另接影片生成模型或提供可讀取的風格範例。
+以上是實際以所選素材組成的編輯草稿；不會從文字生成新的商品照片／影片，也不會自動加音樂、發布到 Instagram 或其他帳號。發布前請人工核對價格、規格、文案與素材授權。
+
+## 3D 工作室美術方向
+
+場景以使用者提供的 IG 影片作為氛圍參考，採用暖色低光、霓虹色邊光、強烈色彩對比和醒目工作名牌，呈現忙碌又帶點幽默的創作者工作室。房間保留可調傾斜角度與拖曳旋轉鏡頭；工作站、螢幕、吊燈、招牌和人物服裝會依專員分色，名牌直接顯示「工作中」「摸魚中」「待你審核」等狀態。
 
 ## 團隊與狀態
 
@@ -47,6 +51,20 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-studio.ps1
 - **發布專員**：整理發布格式和待確認事項，不會登入或替你發文。
 - **內容檢查**：列出需核實的商品資訊與素材授權。
 - **成效分析**：等待平台成效資料，不會虛構點擊或銷售數字。
+
+## 下一階段：AI 審核與社群連線
+
+目前產出仍由本機 Ollama/Qwen 與明確的素材剪輯步驟完成，尚未連上 ChatGPT、Claude 或社群帳號。下一階段預計加入兩個互相獨立的內容審核結果：
+
+- **OpenAI 審核**：使用 OpenAI API 的 Responses API 檢查商品事實、文案、平台格式與品牌語氣。
+- **Claude 審核**：使用 Anthropic Claude API 的 Messages API 執行第二次交叉檢查。Claude Code 是寫程式用的代理工具；工作室的內容審核應接 Claude API，而不是把 Claude Code 當成一般審稿 API。
+- 兩個審核者應分別回傳問題、依據和修改建議；Leader 彙整差異後交給你審核，不自動發布。OpenAI 與 Anthropic API 金鑰要放在本機環境變數，不要寫入 Git。
+
+社群連線預計分別使用 Meta 官方介面：Instagram Platform、Facebook Pages API，以及 WhatsApp Business Platform Cloud API。串接前需要建立 Meta app、完成登入授權並取得各產品所需權限；WhatsApp 使用 Business Platform，不是讀取個人 WhatsApp 桌面資料。第一版應先做帳號連線狀態和草稿預覽，再由你按確認發布或傳送訊息。Meta 權限、帳號類型、App Review 和 API 限制要依實際帳號逐一確認。
+
+這些雲端審核和社群連線目前只列為下一階段規劃，尚未啟用；接上後會把送出的文字或媒體交給相應服務，因此應在設定畫面明確列出資料範圍、目的和連線對象。
+
+官方文件：[OpenAI Responses API](https://developers.openai.com/api/docs/guides/text)、[Anthropic Messages API](https://platform.claude.com/docs/en/api/messages)、[Claude Code 說明](https://code.claude.com/docs/en/overview)、[Instagram Platform](https://developers.facebook.com/docs/instagram/platform/instagram-api/changelog/)、[Facebook Pages API](https://developers.facebook.com/documentation/pages-api)、[WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/)。
 
 成員以相同的本機 Qwen 模型搭配不同職責提示工作；狀態由 n8n 回報或本機素材任務更新。3D 動畫只是狀態的視覺呈現，不會假裝成工作。工作室輪詢並顯示本機 n8n 回報；目前的對話狀態會存於 `studio-output/.studio-state.json`。
 
