@@ -146,8 +146,6 @@ textarea:focus,input:focus,button:focus-visible { outline:2px solid var(--green)
   </div>
 </main>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
-
 const team = [
   { id: "leader", name: "Leader", role: "接收命令 · 拆解與分派" },
   { id: "video-editor", name: "剪片專員", role: "分鏡 · 節奏 · 字幕方案" },
@@ -172,6 +170,13 @@ const angleValue = document.getElementById("camera-angle-value");
 const resetViewButton = document.getElementById("reset-view");
 const stage = document.getElementById("stage");
 const sceneError = document.getElementById("scene-error");
+let THREE = null;
+try {
+  THREE = await import("https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js");
+} catch {
+  sceneError.hidden = false;
+  connectionStatus.textContent = "3D 模組無法載入；工作狀態仍可使用";
+}
 let latestState = null;
 let selectedAgentId = "leader";
 let agentButtons = new Map();
