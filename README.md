@@ -1,49 +1,39 @@
 # 3D 小舖 AI 工作室
 
-這是可在本機啟動的工作室 starter。你輸入命令後，Leader 透過 n8n 將工作分派給剪片、3D 小舖行銷、社群文案、發布準備與內容檢查專員。Qwen 2.5 7B 產生的狀態與草稿會顯示在半俯視 3D 工作室。
+一個以 n8n、Ollama 和 Qwen 為核心的本機創意工作室 starter。Leader 接收命令後，會安排剪片、商品行銷、社群文案、發布準備與內容檢查專員。3D 場景顯示真實回報的工作狀態；點選成員可查看對話和草稿。
 
-工作室提供可調整的鏡頭傾斜角和拖曳轉向。工作狀態由 n8n 事件更新；模型動畫只是視覺呈現。
+## 本機素材與成品
 
-## 快速開始
+- 把商品照片或影片放進 `media-inbox`，或直接從工作室加入檔案。只會處理你選取的檔案。
+- 剪片專員會用 FFmpeg 把圖片／影片整理成直式 MP4 草稿，並附上可匯入剪輯軟體的 SRT 字幕稿。
+- 行銷專員會把你的商品畫面排成可上傳社群的 PNG 宣傳圖，另附可編輯 SVG 原稿。圖片與影片草稿留在 `studio-output`，不會加入 Git。
+- MP4 是無聲剪輯草稿，沒有自動配樂、旁白、AI 生成人物或自動上傳社群平台。
+- Qwen2.5-VL 可在本機簡述選取素材可見的內容；未提供的價格、尺寸、材質和功效不得當成事實。
 
-需要 Docker Desktop 或 Docker Engine + Compose v2，以及網路連線以下載映像檔、Three.js 模組和 Ollama 模型。
+## Windows 現有服務快速更新
 
-~~~sh
-git clone https://github.com/leonado7158/ai-automation.git
-cd ai-automation
-docker compose up -d
-docker compose exec ollama ollama pull qwen2.5:7b
-docker compose ps
+如果 n8n 已在本機 `5678`、Ollama 已在 `11434` 執行，可在 repository 根目錄用 PowerShell 啟動工作室：
+
+~~~powershell
+ollama pull qwen2.5vl:3b
+powershell -ExecutionPolicy Bypass -File .\scripts\start-studio.ps1
 ~~~
 
-打開：
+接著開啟 <http://localhost:4173>。n8n 必須已匯入並發佈 `workflows/creative-studio-command.json`。完整步驟和素材資料夾位置見 [繁體中文設定指南](docs/creative-studio-zh-Hant.md)。
 
-- 工作室：<http://localhost:4173>
-- n8n：<http://localhost:5678>
+## 全新安裝（Docker Compose）
 
-在 n8n 匯入 workflows/creative-studio-command.json 並發佈，接著回到工作室把命令交給 Leader。完整步驟見 [工作室設定指南](docs/creative-studio-zh-Hant.md)。
+需要 Docker Compose v2，以及數 GB 的模型與容器空間。第一次安裝可執行：
 
-## 團隊分工
+~~~sh
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:7b
+docker compose exec ollama ollama pull qwen2.5vl:3b
+~~~
 
-- **Leader**：接收命令、拆解和分派工作、整理成果。
-- **剪片專員**：提供分鏡、剪輯節奏、字幕與素材需求。
-- **3D 小舖行銷**：提出受眾、商品定位和活動角度。
-- **社群文案**：撰寫貼文、短影音文案、CTA 和 hashtags。
-- **發布專員**：整理平台格式和發布草稿，等你批准。
-- **內容檢查**：列出事實、授權與品牌檢查項目。
-- **成效分析**：預留接入平台數據，尚未連接。
+工作室：<http://localhost:4173>；n8n：<http://localhost:5678>。在 n8n 匯入並發佈 `workflows/creative-studio-command.json`。若你已經有 n8n，請使用上面的 Windows 更新方式，避免另開一個 n8n 佔用相同連接埠。
 
-## 目前可以與尚未包含的功能
+## 原本的 Malaysia Trends 範例
 
-目前工作流程會呼叫本機 Qwen 產生 Leader 分工摘要和四份專員草稿，並把工作狀態及草稿回傳工作室。剪片工作會先產出剪輯方案，尚未讀取素材或轉出影片；發布專員不會連接平台帳號，不會排程或發文。草稿需人工確認商品規格、價格、素材使用權和平台格式。
+`workflows/malaysia-google-trends-qwen2.5.json` 保留 Google Trends Malaysia 工作流程範例，安裝與使用說明在 `docs/setup-zh-Hant.md`。
 
-這個 starter 不會自動開啟你電腦上的應用程式，也不代表 n8n 目前已經在你的電腦執行。你需按上方步驟啟動服務並發佈工作流程。面板目前使用程序生成的低多邊形角色，後續可替換畫風、模型和鏡頭角度。
-
-## 專案檔案
-
-- studio/index.html：工作室介面與 3D 場景。
-- studio/server.mjs：本機工作室伺服器及 n8n 狀態橋接。
-- workflows/creative-studio-command.json：Leader 與專員草稿工作流程。
-- docs/creative-studio-zh-Hant.md：工作室安裝、匯入、測試與限制。
-- workflows/malaysia-google-trends-qwen2.5.json：先前的 Google Trends Malaysia 範例流程。
-- docs/setup-zh-Hant.md：Google Trends 範例的原安裝指南。
