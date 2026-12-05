@@ -257,6 +257,7 @@ async function analyzeMedia(items) {
         body: JSON.stringify({
           model: VISION_MODEL,
           stream: false,
+          keep_alive: "0",
           messages: [{ role: "user", content: "請用繁體中文簡短描述這個商品素材中看得見的內容、顏色、角度和背景。只描述畫面確定的事實，不猜規格、材質、價格或功效。限 90 字。", images: [image.toString("base64")] }],
           options: { temperature: 0.2 }
         })
