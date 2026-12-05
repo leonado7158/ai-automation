@@ -1,82 +1,76 @@
 # 3D 小舖 AI 工作室（本機 starter）
 
-這個版本把工作室的狀態接到 n8n 執行流程。你在工作室輸入命令後，由 Leader 分派給剪片、3D 小舖行銷、社群文案和發布準備專員；Qwen 產生草稿後，工作狀態與成果會回到工作室畫面。
+工作室提供半俯視 3D 團隊、可調整鏡頭、聊天式成員面板，以及本機圖片／影片素材收件匣。成員列表只顯示名字和「工作中／待命／待你審核」；點選成員後才會看見對話、草稿和檔案。
 
-## 團隊職責
+## 在已有 n8n 與 Ollama 的 Windows 電腦啟動
 
-- **Leader**：接收命令、拆解工作、協調並整理工作包。
-- **剪片專員**：產生短片 hook、分鏡、節奏、字幕和素材需求。這個 starter 產生剪輯方案，不會輸出剪輯完成的影片檔。
-- **3D 小舖行銷**：整理受眾、商品定位、活動主題和可測試的行銷角度。
-- **社群文案**：起草 Instagram、TikTok 或 Facebook 文字、短影音文案、CTA 與 hashtags。
-- **發布專員**：整理平台格式、發布時段建議和審核清單。它只準備草稿，不會連接帳號或發文。
-- **內容檢查**：提示發布前需核對的商品規格、價格、權利和品牌用語。
-- **成效分析**：預留給日後接入社群平台數據；目前會待命。
+PowerShell 執行以下步驟（先進入 repository 根目錄）：
 
-工作流程使用 Qwen 2.5 7B 產生 Leader 分工摘要與四份專員草稿。若本機以 CPU 運行，完成時間會較長。
-
-## 啟動
-
-第一次使用時，在 PowerShell、終端機或 WSL 執行：
-
-~~~sh
-git clone https://github.com/leonado7158/ai-automation.git
-cd ai-automation
+~~~powershell
+ollama pull qwen2.5vl:3b
+powershell -ExecutionPolicy Bypass -File .\scripts\start-studio.ps1
 ~~~
 
-之後進入 repository 根目錄啟動服務：
+模型下載完成後，啟動腳本會建立含 FFmpeg 的工作室映像，更新 `ai-automation-studio` 容器，並接到既有的本機 n8n `5678` 與 Ollama `11434`。它只在本機 `127.0.0.1:4173` 開啟工作室。
 
-~~~sh
-docker compose up -d
-docker compose exec ollama ollama pull qwen2.5:7b
-docker compose ps
-~~~
-
-第一次下載模型約需數 GB 空間。若模型先前已下載，第二行可略過。
+接著打開：
 
 - 工作室：<http://localhost:4173>
 - n8n：<http://localhost:5678>
 
-兩個網頁連接埠都綁定在本機回環介面，不提供給區域網路中的其他裝置。
+在 n8n 匯入並發佈 `workflows/creative-studio-command.json`。若這個工作流程已經發佈，不用重複匯入。
 
-## 匯入並發佈 n8n 流程
+## 專用資料夾
 
-1. 在 n8n 開啟 **Import from File**，匯入 **workflows/creative-studio-command.json**。
-2. 確認流程中 Ollama 網址為 http://ollama:11434/api/chat，Studio 回報網址為 http://studio:4173/api/events。這兩個服務名稱只在 Compose 網路中使用。
-3. 發佈工作流程，讓 /webhook/studio-command 接收工作室送出的命令。
-4. 回到工作室輸入命令，例如：
+- **素材收件匣：** repository 裡的 `media-inbox`。可從工作室按「加入檔案」，也可把素材直接複製到資料夾後按「重新整理」。
+- **輸出資料夾：** repository 裡的 `studio-output`。完成的 MP4、PNG 宣傳圖、SVG 原稿和 SRT 字幕稿會存在這裡，也能在工作室預覽與下載。
+- 支援 JPG、PNG、WebP、GIF、MP4、MOV、M4V、WebM、MKV；每個上傳檔案上限 250 MB，一次最多選 7 個素材。
+- 只有勾選的檔案會送去本機視覺模型或 FFmpeg。檔案不會傳到公開素材服務；收件匣和輸出內容已排除在 Git 追蹤之外。
 
-   > 請為我的 3D 小舖規劃一支新品短片和 Instagram 貼文。商品是手作 3D 造型小夜燈，目標客群是喜歡桌面佈置的人。請列出影片分鏡、貼文文案和發布前要確認的資料。
+## 影片與宣傳圖如何產生
 
-5. 按 **交給 Leader**。工作室會顯示 Leader 與各專員的狀態，完成後把分鏡、行銷角度、貼文草稿、發布準備和檢查清單列在「工作包」。
+1. 把商品圖片或影片放入收件匣，或在畫面中加入檔案。
+2. 勾選要用的素材，輸入要交給 Leader 的任務，再按「送出」。
+3. Qwen2.5-VL 會在本機簡述所選畫面中可見的商品內容，並把摘要交給 n8n 團隊作草稿參考。
+4. 剪片專員用 FFmpeg 把圖片和影片剪成 9:16、1080×1920、30 fps 的 MP4；圖片片段約 3.5 秒、影片片段最多 5 秒，最多 7 個片段。影片音軌會移除，避免未確認的音樂授權；另提供 SRT 字幕稿供編輯。
+5. 行銷專員將第一個可用商品畫面排成 4:5、1080×1350 PNG 宣傳圖，另存可編輯 SVG 原稿。
+6. 工作室會在「工作成果」顯示預覽與下載連結，成品同時存到 `studio-output`。
 
-## 工作範圍與限制
+以上是實際以所選素材組成的編輯草稿；不會從文字生成新的商品照片／影片，也不會自動加音樂、發布到 Instagram 或其他帳號。發布前請人工核對價格、規格、文案與素材授權。若想要完整 AI 生成影片或仿製特定廣告畫風，後續需另接影片生成模型或提供可讀取的風格範例。
 
-- 目前是本機 starter：3D 模型是簡單程序生成的角色，俯仰角可用滑桿調整，也可以拖動畫面轉向；後續可以替換畫風、角色模型與鏡頭角度。
-- 任務狀態來自 n8n 送回的事件，不是單靠動畫假裝正在工作。若尚未發佈工作流程，工作室會顯示無法啟動。
-- Leader 和專員以同一個本機 Qwen 模型配合不同職責提示工作，不是多台獨立 AI 主機。
-- 剪片專員產生可交給剪輯軟體執行的方案；本版沒有影片上傳、素材讀取、轉檔或輸出功能。
-- 發布專員只準備待審內容；本版沒有 Instagram、TikTok、Facebook 等帳號連線，也不會排程或自動發文。要發佈時，先人工確認商品資訊、音樂/圖片授權與平台格式。
-- 成效分析目前等待平台分析資料，不會虛構瀏覽量、點擊率或銷售數字。
-- 工作室畫面把即時狀態保存在記憶體；重啟 studio 服務後，畫面狀態會回到待命，n8n 執行紀錄仍保留在 n8n。
-- 未提供的價格、材質、尺寸、庫存、保固和產品功效會列為待確認；發佈前請核實。
+## 團隊與狀態
+
+- **Leader**：接收你的命令，拆解工作並彙整。
+- **剪片專員**：把你選取的素材剪成 MP4，提供 SRT 字幕。
+- **3D 小舖行銷**：用商品素材製作宣傳圖與行銷角度草稿。
+- **社群文案**：起草貼文、短影音文案、CTA 和 hashtags。
+- **發布專員**：整理發布格式和待確認事項，不會登入或替你發文。
+- **內容檢查**：列出需核實的商品資訊與素材授權。
+- **成效分析**：等待平台成效資料，不會虛構點擊或銷售數字。
+
+成員以相同的本機 Qwen 模型搭配不同職責提示工作；狀態由 n8n 回報或本機素材任務更新。3D 動畫只是狀態的視覺呈現，不會假裝成工作。工作室輪詢並顯示本機 n8n 回報；目前的對話狀態會存於 `studio-output/.studio-state.json`。
+
+## 全新 Docker Compose 安裝
+
+若電腦沒有既有 n8n/Ollama，可在 repository 根目錄執行：
+
+~~~sh
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:7b
+docker compose exec ollama ollama pull qwen2.5vl:3b
+~~~
+
+開啟工作室和 n8n，匯入並發佈 `workflows/creative-studio-command.json`。第一次模型下載需要數 GB 空間。若已有 n8n 在 `5678` 或 Ollama 在 Windows 原生執行，不要同時啟動 Compose 內另一份服務；使用上面的 Windows 啟動方式即可。
 
 ## 常見問題
 
-- **Leader 無法啟動流程**：確認 docker compose ps 顯示 n8n 和 studio 正在運作，而且工作流程已發佈。
-- **工作流程失敗或停在工作中**：查看 n8n 的執行紀錄，檢查 Ollama 容器及 qwen2.5:7b 模型。完成後重新輸入命令可開始新一輪。
-- **Qwen 太慢**：7B 模型在 CPU 上可能需要數分鐘。先使用簡短命令和少量商品資料測試。
-- **畫面未顯示 3D 場景**：確認瀏覽器可載入 jsDelivr 上的 Three.js 模組。其餘狀態面板仍可透過本機 API 顯示。
+- **工作室連不上 n8n：** 確認 n8n 在 `http://localhost:5678` 執行，`creative-studio-command` 已發佈，而且工作室容器可透過 `host.docker.internal` 存取它。
+- **視覺摘要顯示模型無法分析：** 確認 `ollama list` 有 `qwen2.5vl:3b`；重新下載或啟動 Ollama 後再送一次命令。純剪輯輸出仍可使用 FFmpeg。
+- **沒有產生 MP4：** 確認素材格式受支援、每個檔案不超過 250 MB，且至少勾選一個素材。若只選到圖片，MP4 會是無聲圖片短片。
+- **3D 場景沒有載入：** 瀏覽器需能載入 jsDelivr 上的 Three.js 模組；對話與檔案仍由本機服務提供。
+- **想清除工作室紀錄：** 刪除 `studio-output/.studio-state.json` 後重啟 Studio。這不會刪除 n8n 執行紀錄或輸出影片。
 
-停止服務：
+## 資料邊界
 
-~~~sh
-docker compose stop
-~~~
+本機素材只掛載到工作室容器的專用收件匣；只有使用者明確選取的檔案會交給本機 FFmpeg 和 Ollama。n8n 收到素材描述文字，不會收到原始圖片或影片。n8n 流程和專員草稿則使用設定中的本機 Ollama 服務。工作室沒有社群帳號憑證，也不會對外發布內容。
 
-重新啟動：
-
-~~~sh
-docker compose up -d
-~~~
-
-保留 Docker volume；不要刪除持久資料，除非你確定不再需要 n8n 設定與 Ollama 模型。
