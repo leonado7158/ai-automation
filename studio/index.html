@@ -175,6 +175,7 @@ const sceneError = document.getElementById("scene-error");
 let latestState = null;
 let selectedAgentId = "leader";
 let agentButtons = new Map();
+let models = [];
 
 function makeAgentButtons() {
   team.forEach((agent) => {
@@ -369,7 +370,7 @@ try {
     "qa-reviewer": [0, 3.0],
     "performance-analyst": [3.8, 3.0]
   };
-  const models = [];
+  models = [];
   team.forEach((agent, index) => {
     const position = positions[agent.id];
     const station = new THREE.Group();
