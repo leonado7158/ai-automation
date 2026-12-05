@@ -24,7 +24,9 @@ services:
 
 
   studio:
-    image: node:22-alpine
+    build:
+      context: ./studio
+      dockerfile: Dockerfile
     restart: unless-stopped
     working_dir: /app
     command: ["node", "server.mjs"]
@@ -36,9 +38,16 @@ services:
       STUDIO_HOST: 0.0.0.0
       STUDIO_PORT: "4173"
       N8N_WEBHOOK_URL: http://n8n:5678/webhook/studio-command
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_VISION_MODEL: qwen2.5vl:3b
+      MEDIA_INBOX_DIR: /media-inbox
+      STUDIO_OUTPUT_DIR: /studio-output
     volumes:
       - ./studio:/app:ro
+      - ./media-inbox:/media-inbox
+      - ./studio-output:/studio-output
 
 volumes:
   n8n_data:
   ollama_data:
+
