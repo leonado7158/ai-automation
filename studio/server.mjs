@@ -85,6 +85,52 @@ function persistState() {
   }).catch((error) => console.error("Unable to save studio state:", error.message));
 }
 
+function syncLocalArtifactState() {
+  const assets = Array.isArray(state.assets) ? state.assets : [];
+  const hasVideo = assets.some((asset) => asset.kind === "video");
+  const hasImage = assets.some((asset) => asset.kind === "image");
+  if (!hasVideo && !hasImage) return "";
+
+  const localOutputs = [hasVideo && "直式短片草稿", hasImage && "宣傳圖"].filter(Boolean).join("與");
+  const message = `本機${localOutputs}已完成並列在工作成果。社群內容仍是草稿，沒有自動發布。`;
+  if (hasVideo) {
+    const editor = state.agents.find((agent) => agent.id === "video-editor");
+    if (editor) Object.assign(editor, { status: "review", task: "本機短片草稿已完成，等待你查看" });
+  }
+  if (hasImage) {
+    const marketer = state.agents.find((agent) => agent.id === "shop-marketer");
+    if (marketer) Object.assign(marketer, { status: "review", task: "宣傳圖片已完成，等待你查看" });
+  }
+
+  const conversations = state.conversations?.leader;
+  if (Array.isArray(conversations)) {
+    state.conversations.leader = conversations.map((item) =>
+      item.role === "agent" && /沒有影片輸出|尚未輸出影片檔/.test(item.text || "")
+        ? { ...item, text: message }
+        : item
+    );
+  }
+
+  const localDeliverables = assets.map((asset) => ({
+    agentId: asset.kind === "video" || asset.kind === "file" ? "video-editor" : "shop-marketer",
+    role: asset.label,
+    task: "由你選取的素材產生，可下載後再編輯。",
+    output: asset.name,
+    type: "artifact",
+    url: asset.url,
+    downloadUrl: asset.downloadUrl
+  }));
+  state.deliverables = [
+    ...(Array.isArray(state.deliverables) ? state.deliverables : []).filter((item) => item.type !== "artifact"),
+    ...localDeliverables
+  ].slice(0, 12);
+  state.message = message;
+  state.updatedAt = new Date().toISOString();
+  return message;
+}
+
+if (syncLocalArtifactState()) persistState();
+
 function sendJson(response, status, value) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   response.end(JSON.stringify(value));
@@ -280,28 +326,55 @@ function escapeXml(text) {
   return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 }
 
-function getMarketingText() {
-  const item = state.deliverables.find((deliverable) => /文案|copy|社群|行銷|marketing/i.test(String(deliverable.role || deliverable.agentId || "")));
-  const raw = typeof item?.output === "string" ? item.output : JSON.stringify(item?.output || "");
-  const firstLine = raw.split(/\r?\n/).map((line) => line.replace(/^[-*#\d.\s]+/, "").trim()).find((line) => line.length > 4 && !line.startsWith("{"));
-  return (firstLine || state.command.split(/[。.!?\n]/)[0] || "為日常添一點創意").slice(0, 72);
+function getCampaignCopy() {
+  const item = state.deliverables.find((deliverable) => /copywriter|文案|社群/i.test(String(deliverable.agentId || deliverable.role || "")));
+  const raw = typeof item?.output === "string" ? item.output : "";
+  const match = raw.match(/^\s*(?:主標題|主標|標題|headline|hook)\s*[：:]\s*(.+)$/im);
+  const candidate = match?.[1]?.replace(/[*_`]/g, "").trim();
+  const unsafeOrGeneric = !candidate || candidate.length > 26 || /白色三角形|完美邂逅|無與倫比|立即探索|為這個商品|為這個產品|xbox|控制器.*控制器/i.test(candidate);
+  const controllerContext = /手把|控制器|controller/i.test(state.command + "\n" + state.mediaAnalysis);
+  if (!unsafeOrGeneric) {
+    return {
+      eyebrow: "3D 小舖 · 桌面配件",
+      headline: candidate,
+      product: "桌面配件",
+      description: "把喜歡的物件，放回桌面上的好位置。",
+      cta: "為你的桌面留一席"
+    };
+  }
+  if (controllerContext) {
+    return {
+      eyebrow: "3D 小舖 · 遊戲桌整理",
+      headline: "手把收好，桌面更俐落。",
+      product: "桌面手把架",
+      description: "替控制器留好位置，讓遊戲桌多一點留白。",
+      cta: "為遊戲桌留一席"
+    };
+  }
+  return {
+    eyebrow: "3D 小舖 · 桌面配件",
+    headline: "讓喜歡的物件，有個好位置。",
+    product: "桌面小物",
+    description: "為日常桌面，添一點有想法的整理。",
+    cta: "看看桌面配件"
+  };
 }
 
-async function posterSource(items) {
-  const source = items.find((item) => item.kind === "image") || items.find((item) => item.kind === "video");
+async function posterSource(items, coverId) {
+  const source = items.find((item) => item.name === coverId) || items.find((item) => item.kind === "image") || items.find((item) => item.kind === "video");
   if (!source) return null;
   const bytes = await imageForAnalysis(source);
-  return { bytes, mime: "image/jpeg" };
+  return { bytes, mime: "image/jpeg", name: source.name };
 }
 
-async function createPromoImage(items, stamp) {
-  const source = await posterSource(items);
+async function createPromoImage(items, stamp, coverId) {
+  const source = await posterSource(items, coverId);
   if (!source) return null;
-  const title = escapeXml(getMarketingText());
+  const copy = getCampaignCopy();
+  const titleLines = copy.headline.match(/.{1,14}/gu) || [copy.headline];
+  const title = titleLines.slice(0, 2).map((line, index) => `<tspan x="72" dy="${index === 0 ? 0 : 76}">${escapeXml(line)}</tspan>`).join("");
   const encoded = source.bytes.toString("base64");
-  const lines = title.match(/.{1,22}/gu) || [title];
-  const titleSpans = lines.slice(0, 3).map((line, index) => `<tspan x="72" dy="${index === 0 ? 0 : 65}">${escapeXml(line)}</tspan>`).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101713" stop-opacity=".04"/><stop offset=".45" stop-color="#101713" stop-opacity=".1"/><stop offset="1" stop-color="#101713" stop-opacity=".9"/></linearGradient><clipPath id="frame"><rect width="1080" height="1350" rx="0"/></clipPath></defs><g clip-path="url(#frame)"><image href="data:${source.mime};base64,${encoded}" width="1080" height="1350" preserveAspectRatio="xMidYMid slice"/><rect width="1080" height="1350" fill="url(#shade)"/><rect x="56" y="55" width="240" height="52" rx="26" fill="#fff" fill-opacity=".9"/><text x="82" y="90" font-family="sans-serif" font-size="24" font-weight="700" fill="#23392d">3D 小舖</text><text x="72" y="930" font-family="sans-serif" font-size="49" font-weight="700" fill="#fff">${titleSpans}</text><text x="74" y="1176" font-family="sans-serif" font-size="27" fill="#f2f5ef">為日常添一點創意</text><path d="M74 1220h128" stroke="#c5e2c8" stroke-width="5" stroke-linecap="round"/><text x="74" y="1294" font-family="sans-serif" font-size="21" letter-spacing="3" fill="#fff" fill-opacity=".84">MADE FOR YOUR SPACE</text></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f2e9"/><stop offset="1" stop-color="#e5ebdf"/></linearGradient><linearGradient id="photoShade" x1="0" y1="0" x2="0" y2="1"><stop offset=".54" stop-color="#101b26" stop-opacity="0"/><stop offset="1" stop-color="#101b26" stop-opacity=".62"/></linearGradient><clipPath id="photo"><rect x="54" y="366" width="972" height="620" rx="34"/></clipPath><filter id="lift" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#14232b" flood-opacity=".17"/></filter><filter id="light"><feComponentTransfer><feFuncR type="linear" slope="1.08" intercept=".02"/><feFuncG type="linear" slope="1.08" intercept=".02"/><feFuncB type="linear" slope="1.08" intercept=".02"/></feComponentTransfer></filter></defs><rect width="1080" height="1350" fill="url(#bg)"/><circle cx="1010" cy="146" r="138" fill="#d9ed75" opacity=".76"/><path d="M0 334h1080" stroke="#d8dfd4" stroke-width="2"/><rect x="70" y="54" width="18" height="18" rx="5" fill="#d9ed75"/><text x="102" y="71" font-family="sans-serif" font-size="24" font-weight="700" letter-spacing="1" fill="#14232b">3D 小舖</text><text x="74" y="129" font-family="sans-serif" font-size="20" font-weight="700" letter-spacing="2.8" fill="#57706a">${escapeXml(copy.eyebrow)}</text><text x="70" y="235" font-family="sans-serif" font-size="61" font-weight="700" fill="#14232b">${title}</text><rect x="56" y="360" width="968" height="632" rx="40" fill="#fff" filter="url(#lift)"/><g clip-path="url(#photo)"><image href="data:${source.mime};base64,${encoded}" x="54" y="366" width="972" height="620" preserveAspectRatio="xMidYMid slice" filter="url(#light)"/><rect x="54" y="366" width="972" height="620" fill="url(#photoShade)"/><rect x="82" y="862" width="215" height="58" rx="29" fill="#d9ed75"/><text x="111" y="900" font-family="sans-serif" font-size="23" font-weight="700" fill="#14232b">${escapeXml(copy.product)}</text></g><circle cx="925" cy="421" r="62" fill="#14232b"/><text x="925" y="414" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#f5f2e9">3D</text><text x="925" y="443" text-anchor="middle" font-family="sans-serif" font-size="15" letter-spacing="1" fill="#d9ed75">DESIGN</text><text x="76" y="1067" font-family="sans-serif" font-size="29" font-weight="700" fill="#14232b">${escapeXml(copy.description)}</text><rect x="72" y="1110" width="936" height="118" rx="24" fill="#14232b"/><rect x="94" y="1132" width="72" height="72" rx="20" fill="#d9ed75"/><path d="M117 1172h28m-10-10 10 10-10 10" fill="none" stroke="#14232b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="194" y="1183" font-family="sans-serif" font-size="31" font-weight="700" fill="#fff">${escapeXml(copy.cta)}</text><text x="76" y="1292" font-family="sans-serif" font-size="16" letter-spacing="3" fill="#57706a">DESIGNED FOR YOUR DESK</text><text x="1005" y="1292" text-anchor="end" font-family="sans-serif" font-size="17" font-weight="700" fill="#14232b">3D 小舖 · 遊戲桌整理</text></svg>`;
   const svgName = `宣傳圖-${stamp}.svg`;
   const pngName = `宣傳圖-${stamp}.png`;
   await import("node:fs/promises").then(({ writeFile }) => writeFile(join(OUTPUT_DIR, svgName), svg, "utf8"));
@@ -321,26 +394,47 @@ function srtTime(seconds) {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")},${String(millis).padStart(3, "0")}`;
 }
 
-async function createVideo(items, stamp) {
+async function createVideo(items, stamp, coverId) {
   const selected = items.slice(0, 7);
+  const cover = selected.find((item) => item.name === coverId);
+  const ordered = cover ? [cover, ...selected.filter((item) => item.name !== cover.name)] : selected;
   const workDir = join(OUTPUT_DIR, `.edit-${stamp}`);
   await mkdir(workDir, { recursive: true });
   const segmentPaths = [];
   let timeCursor = 0;
   const captions = [];
-  for (let index = 0; index < selected.length; index += 1) {
-    const item = selected[index];
-    const source = join(MEDIA_DIR, item.name);
+  const copy = getCampaignCopy();
+  const titleCard = join(workDir, "title-card.svg");
+  const titleCardPng = join(workDir, "title-card.png");
+  const titleLines = copy.headline.match(/.{1,12}/gu) || [copy.headline];
+  const titleSpans = titleLines.slice(0, 3).map((line, index) => `<tspan x="86" dy="${index === 0 ? 0 : 102}">${escapeXml(line)}</tspan>`).join("");
+  const introSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101c2a"/><stop offset="1" stop-color="#284456"/></linearGradient><radialGradient id="glow"><stop stop-color="#d9ed75" stop-opacity=".82"/><stop offset="1" stop-color="#d9ed75" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#night)"/><circle cx="880" cy="940" r="430" fill="url(#glow)" opacity=".48"/><path d="M0 1540h1080" stroke="#54727b" stroke-opacity=".55" stroke-width="2"/><rect x="84" y="120" width="18" height="18" rx="5" fill="#d9ed75"/><text x="132" y="140" font-family="sans-serif" font-size="26" font-weight="700" letter-spacing="2" fill="#f5f2e9">3D 小舖</text><text x="86" y="365" font-family="sans-serif" font-size="25" font-weight="700" letter-spacing="3" fill="#d9ed75">${escapeXml(copy.eyebrow)}</text><text x="82" y="575" font-family="sans-serif" font-size="86" font-weight="700" fill="#fff">${titleSpans}</text><rect x="84" y="930" width="912" height="520" rx="46" fill="#f5f2e9"/><circle cx="540" cy="1190" r="214" fill="#d9ed75"/><path d="M326 1260h428" stroke="#101c2a" stroke-width="18" stroke-linecap="round"/><circle cx="380" cy="1210" r="50" fill="#101c2a"/><circle cx="700" cy="1210" r="50" fill="#101c2a"/><text x="540" y="1390" text-anchor="middle" font-family="sans-serif" font-size="31" font-weight="700" fill="#101c2a">${escapeXml(copy.product)}</text><text x="86" y="1640" font-family="sans-serif" font-size="34" fill="#e8eee6">${escapeXml(copy.description)}</text><text x="86" y="1788" font-family="sans-serif" font-size="21" letter-spacing="4" fill="#b5c9c1">DESIGNED FOR YOUR DESK</text><circle cx="972" cy="1780" r="30" fill="#d9ed75"/><path d="M960 1780h24m-9-9 9 9-9 9" fill="none" stroke="#101c2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  await import("node:fs/promises").then(({ writeFile }) => writeFile(titleCard, introSvg, "utf8"));
+  await runProcess("rsvg-convert", ["-w", "1080", "-h", "1920", "-o", titleCardPng, titleCard]);
+  const clips = [{ name: "品牌片頭", kind: "image", path: titleCardPng, duration: 2.8, caption: copy.headline }];
+  for (let index = 0; index < ordered.length; index += 1) {
+    const item = ordered[index];
+    clips.push({
+      name: item.name,
+      kind: item.kind,
+      path: join(MEDIA_DIR, item.name),
+      duration: item.kind === "image" ? 3.2 : 4.5,
+      caption: index === 0 ? copy.product : ["留好位置，桌面更俐落。", "為遊戲桌留一席。", "把喜歡的配件收進日常。"][index % 3]
+    });
+  }
+  for (let index = 0; index < clips.length; index += 1) {
+    const clip = clips[index];
     const segment = join(workDir, `part-${String(index + 1).padStart(2, "2")}.mp4`);
-    const duration = item.kind === "image" ? 3.5 : 5;
-    const filters = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p";
-    const input = item.kind === "image"
-      ? ["-loop", "1", "-framerate", "30", "-t", String(duration), "-i", source]
-      : ["-i", source, "-t", String(duration)];
-    await runProcess(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...input, "-an", "-vf", filters, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-r", "30", "-movflags", "+faststart", segment]);
+    const fadeOutAt = Math.max(0.6, clip.duration - 0.28).toFixed(2);
+    const imageFilters = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,zoompan=z='min(1.10,1+on/90*0.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,fade=t=in:st=0:d=0.28,fade=t=out:st=${fadeOutAt}:d=0.28,format=yuv420p`;
+    const videoFilters = `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,fade=t=in:st=0:d=0.28,fade=t=out:st=${fadeOutAt}:d=0.28,format=yuv420p`;
+    const input = clip.kind === "image"
+      ? ["-loop", "1", "-framerate", "30", "-t", String(clip.duration), "-i", clip.path]
+      : ["-i", clip.path, "-t", String(clip.duration)];
+    await runProcess(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...input, "-an", "-vf", clip.kind === "image" ? imageFilters : videoFilters, "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-r", "30", "-movflags", "+faststart", segment]);
     segmentPaths.push(segment);
-    captions.push(`${index + 1}\n${srtTime(timeCursor)} --> ${srtTime(timeCursor + duration)}\n${index === 0 ? getMarketingText() : "看看這件作品，為你的空間加一點個性。"}\n`);
-    timeCursor += duration;
+    captions.push(`${index + 1}\n${srtTime(timeCursor)} --> ${srtTime(timeCursor + clip.duration)}\n${clip.caption}\n`);
+    timeCursor += clip.duration;
   }
   const concatFile = join(workDir, "concat.txt");
   await import("node:fs/promises").then(({ writeFile }) => writeFile(concatFile, segmentPaths.map((path) => `file '${path.replaceAll("'", "'\\''")}'`).join("\n"), "utf8"));
@@ -349,7 +443,7 @@ async function createVideo(items, stamp) {
   const captionsName = `字幕草稿-${stamp}.srt`;
   await import("node:fs/promises").then(({ writeFile }) => writeFile(join(OUTPUT_DIR, captionsName), captions.join("\n"), "utf8"));
   return [
-    { name: videoName, kind: "video", label: "直式短片 MP4（靜音剪輯草稿）", url: "/api/outputs/file?name=" + encodeURIComponent(videoName), downloadUrl: "/api/outputs/file?name=" + encodeURIComponent(videoName) + "&download=1" },
+    { name: videoName, kind: "video", label: "直式短片 MP4（品牌片頭、動態推鏡）", url: "/api/outputs/file?name=" + encodeURIComponent(videoName), downloadUrl: "/api/outputs/file?name=" + encodeURIComponent(videoName) + "&download=1" },
     { name: captionsName, kind: "file", label: "字幕文案 SRT", url: "/api/outputs/file?name=" + encodeURIComponent(captionsName) + "&download=1", downloadUrl: "/api/outputs/file?name=" + encodeURIComponent(captionsName) + "&download=1" }
   ];
 }
@@ -493,8 +587,12 @@ async function handle(request, response) {
     if (Array.isArray(body.agents)) body.agents.forEach(updateAgent);
     if (body.agentId) updateAgent(body);
     if (Array.isArray(body.deliverables)) {
-      state.deliverables = body.deliverables.slice(0, 12);
-      for (const deliverable of state.deliverables) {
+      const localArtifacts = state.deliverables.filter((item) => item.type === "artifact");
+      state.deliverables = [
+        ...body.deliverables.slice(0, 12).map((item) => ({ ...item, type: item.type || "workflow" })),
+        ...localArtifacts
+      ].slice(0, 12);
+      for (const deliverable of body.deliverables.slice(0, 12)) {
         const agentId = inferAgent(deliverable);
         const output = typeof deliverable.output === "string" ? deliverable.output : JSON.stringify(deliverable.output || {}, null, 2);
         const key = `${state.commandId}:${agentId}:${String(output).slice(0, 220)}`;
@@ -502,10 +600,13 @@ async function handle(request, response) {
       }
     }
     if (typeof body.command === "string") state.command = body.command.slice(0, 6000);
+    const localArtifactMessage = syncLocalArtifactState();
     if (typeof body.message === "string") {
-      touch(body.message.slice(0, 500));
-      addEvent(body.message.slice(0, 500));
-      addMessage("leader", "agent", body.message.slice(0, 1000), `${state.commandId}:status:${body.message.slice(0, 120)}`);
+      const workflowMessage = body.message.slice(0, 500);
+      const message = localArtifactMessage || workflowMessage;
+      touch(message);
+      addEvent(message);
+      addMessage("leader", "agent", message, `${state.commandId}:status:${localArtifactMessage ? "local-artifacts" : workflowMessage.slice(0, 120)}`);
     } else {
       state.updatedAt = new Date().toISOString();
       persistState();
